@@ -12,3 +12,8 @@ temp_files/
 
 # Secrets locales de Streamlit
 .streamlit/secrets.toml
+
+# Entrenamiento: datos preparados y pesos (pesados, se regeneran)
+training/work/
+training/runs/
+training/**/__pycache__/

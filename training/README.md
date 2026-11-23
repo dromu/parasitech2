@@ -1,0 +1,116 @@
+# Entrenamiento de modelos de ParasiTech
+
+Pipeline para entrenar y comparar detectores y clasificadores, y generar las
+tablas del artículo. Esta carpeta es independiente de la app: tiene su propio
+`requirements.txt` y no se instala en Streamlit Cloud.
+
+Por ahora cubre la **rama Protozoos** (ParasitoBank). La rama Helmintos
+(Chula-ParasiteEgg-11) se agregará con la misma estructura.
+
+## 1. Instalación (equipo con GPU)
+
+```bash
+python -m venv .venv-train && source .venv-train/bin/activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+pip install -r training/requirements.txt
+```
+
+## 2. Datos: rama Protozoos
+
+```bash
+cd training
+python prepare_protozoa.py --ann /ruta/ParasitoBank.json --images /ruta/imagenes_parasitobank
+```
+
+Qué hace:
+
+| Paso | Detalle |
+|---|---|
+| Clases | 7 protozoos: *Blastocystis*, *Chilomastix*, *Endolimax nana*, *Entamoeba coli*, *E. hartmanni*, *Giardia*, *Iodamoeba* |
+| Excluidas | Complejo *Entamoeba* y coccidias: se quita la **imagen completa** (si solo se borra el recuadro, el detector aprende ese quiste como fondo) |
+| Helmintos | Las imágenes con helmintos no se usan para entrenar: quedan como **campos negativos** para medir falsos positivos |
+| Casi duplicados | Se agrupan por similitud (dHash) para que no queden repartidos entre entrenamiento y prueba. Si tienen el dato de la muestra o lámina, pásenlo con `--groups-csv` (columnas `file_name,group`) |
+| Particiones | 5 particiones estratificadas por clase y agrupadas. En cada una: `train` (≈72 %), `val` interna (≈8 %, para elegir el checkpoint y el umbral) y `test` (20 %, lo que se reporta) |
+| Salidas | `work/protozoa/coco/` (evaluación común), `work/protozoa/yolo/` (Ultralytics), `splits.csv` y `fold_class_counts.csv` (tabla de datos del artículo) |
+
+## 3. Detectores (C1, A2)
+
+```bash
+FOLDS="0" bash run_protozoa_detectors.sh   # primero una partición, para revisar
+bash run_protozoa_detectors.sh             # todas
+```
+
+| Modelo | Script | Entrada | Lote (RTX 3090) |
+|---|---|---|---|
+| YOLO11-s | `train_yolo.py --model yolo11s.pt` | 1280 | 16 |
+| YOLO11-m | `train_yolo.py --model yolo11m.pt` | 1280 | 8 |
+| RT-DETR-L | `train_yolo.py --model rtdetr-l.pt` | 1280 | 4 |
+| Faster R-CNN R50-FPN v2 | `train_frcnn.py` | 1333 | 4 |
+| YOLO11-s (ablación A2) | `train_yolo.py --model yolo11s.pt --imgsz 640` | 640 | 32 |
+
+Cada corrida guarda en `runs/protozoa/<modelo>/fold<k>/` los pesos, `meta.json`
+(tiempos, parámetros) y predicciones COCO de `val`, `test` y campos negativos.
+Todas se evalúan con el **mismo código** (`det_metrics.py`, pycocotools), no con
+las métricas internas de cada librería, para que la comparación sea justa.
+
+`evaluate_detection.py` genera en `results/protozoa/`:
+
+- `detection_summary.md / .csv`: media ± desviación entre particiones de
+  mAP@0.5, mAP@0.5:0.95, **mAP sin especie** (¿encontró
+  el parásito aunque se equivoque de especie? Si es mucho mayor que el mAP normal,
+  apoya el enfoque de dos etapas), precisión, sensibilidad, F1, sensibilidad por
+  imagen, especificidad y falsos positivos por imagen en campos negativos, y
+  tiempo por imagen en CPU.
+- `detection_ap50_per_class.csv`: AP@0.5 por especie.
+- El umbral de confianza para precisión / sensibilidad / F1 se elige en la
+  validación interna (máximo F1) y se aplica al test.
+
+## 4. Clasificadores (C2, A1, A5)
+
+```bash
+bash run_protozoa_classifiers.sh
+```
+
+1. `make_crops.py` genera los recortes de cada parásito (con 15 % de contexto),
+   recortes de **fondo** aleatorio dentro del campo y, si ya existe un detector,
+   **fondo difícil**: detecciones de ese detector que no coinciden con ningún
+   parásito (se usan las predicciones fuera de partición, `pred_test.json`).
+2. `train_classifier.py` entrena con timm (7 protozoos + fondo):
+
+| Modelo (timm) | Entrada |
+|---|---|
+| `resnet50.a1_in1k` | 224 |
+| `tf_efficientnetv2_s.in21k_ft_in1k` | 384 |
+| `convnext_tiny.fb_in22k_ft_in1k` | 224 |
+| `vit_small_patch16_224.augreg_in21k_ft_in1k` | 224 |
+
+   Muestreo balanceado por clase, AdamW con coseno, *label smoothing*, mejor
+   época según F1 macro en la validación interna, y *temperature scaling* para la
+   calibración.
+3. Ablación A1 sobre el clasificador elegido (`BEST=...`): sin clase fondo
+   (`--no-background`) y con fondo difícil (`--hard-negatives`).
+4. `evaluate_classification.py` genera `classification_summary.md / .csv`,
+   F1 por clase y matrices de confusión sumadas.
+
+## 5. Correspondencia con el artículo
+
+| Comparación | Qué corre | Tabla |
+|---|---|---|
+| C1 Detectores | `run_protozoa_detectors.sh` | `detection_summary.md` |
+| A2 Resolución | `yolo11s_640` vs `yolo11s_1280` | `detection_summary.md` |
+| S2 Falsos positivos en campos sin protozoos | columnas `neg_*` | `detection_summary.md` |
+| C2 Clasificadores | `run_protozoa_classifiers.sh` | `classification_summary.md` |
+| A1 Clase fondo | `<modelo>_nobg` vs `<modelo>` vs `<modelo>_hn` | `classification_summary.md` |
+| A5 Calibración | columnas `ECE` y `ECE_calibrated` | `classification_summary.md` |
+| C6 Tiempo en CPU | `cpu_s_per_image`, `cpu_s_per_crop` | ambas |
+
+Pendiente para las siguientes etapas: rama Helmintos (Chula), dos etapas (A+B),
+inferencia por mosaicos (SAHI), línea base con los modelos actuales y pruebas
+estadísticas entre modelos.
+
+## Licencias
+
+- ParasitoBank: CC BY 4.0.
+- Ultralytics (YOLO11, RT-DETR): AGPL-3.0. Si ParasiTech se comercializa, hay
+  que revisar esta dependencia (ver la discusión en el plan del artículo).
+- torchvision (Faster R-CNN) y timm: licencias permisivas (BSD / Apache-2.0).

@@ -17,3 +17,4 @@ temp_files/
 training/work/
 training/runs/
 training/**/__pycache__/
+training/logs/

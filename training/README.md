@@ -65,6 +65,40 @@ las métricas internas de cada librería, para que la comparación sea justa.
 - El umbral de confianza para precisión / sensibilidad / F1 se elige en la
   validación interna (máximo F1) y se aplica al test.
 
+## Con dos GPUs (en paralelo)
+
+`run_protozoa_2gpus.sh` hace toda la rama Protozoos usando las dos GPUs a la vez:
+un entrenamiento distinto en cada una, con una **cola compartida**. Cada GPU toma
+la siguiente corrida pendiente apenas termina la anterior, así ninguna queda
+ociosa (los modelos más lentos van primero para que terminen a la par).
+
+```bash
+DRY_RUN=1 bash run_protozoa_2gpus.sh     # ver la lista de corridas sin entrenar
+bash run_protozoa_2gpus.sh               # todo: detectores -> recortes -> clasificadores
+```
+
+| Fase | Qué hace |
+|---|---|
+| 1 | 25 corridas de detectores repartidas entre las dos GPUs |
+| 2 | Evalúa detectores y genera los recortes **una sola vez** (el fondo difícil necesita las 5 particiones del detector) |
+| 3 | 30 corridas de clasificadores (incluida la ablación A1) repartidas entre las dos GPUs |
+| 4 | Evalúa clasificadores |
+
+- Avance en pantalla: qué GPU empieza o termina cada corrida. El detalle de
+  cada una queda en `logs/protozoa/<corrida>.log` (por ejemplo
+  `tail -f logs/protozoa/yolo11m_1280_f2.log`).
+- Si una corrida falla (por ejemplo, falta de memoria), la otra GPU sigue
+  trabajando, la fase termina avisando cuáles fallaron (`logs/protozoa/fallidos.txt`)
+  y el script se detiene antes de la siguiente fase. Al relanzarlo se saltan las
+  corridas ya terminadas.
+- Variables: `GPUS="0 1"`, `FOLDS`, `WORKERS` (6 por entrenamiento por defecto;
+  bájalo si el equipo tiene menos de 12 núcleos), `BEST`, `HN_DETECTOR`.
+- Los tiempos en CPU que se miden al final de cada corrida quedan afectados por
+  el otro entrenamiento en curso. Para la comparación C6 del artículo conviene
+  volver a medirlos con el equipo libre.
+- `run_parallel.sh` es genérico: recibe un archivo de trabajos
+  (`<nombre> <comando>` por línea) y sirve también para la rama Helmintos.
+
 ## Seguimiento con TensorBoard
 
 Todos los entrenamientos guardan sus curvas en la carpeta de cada corrida

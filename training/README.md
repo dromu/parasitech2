@@ -65,6 +65,32 @@ las métricas internas de cada librería, para que la comparación sea justa.
 - El umbral de confianza para precisión / sensibilidad / F1 se elige en la
   validación interna (máximo F1) y se aplica al test.
 
+## Seguimiento con TensorBoard
+
+Todos los entrenamientos guardan sus curvas en la carpeta de cada corrida
+(`runs/<rama>/<modelo>/fold<k>/` y `runs/<rama>_cls/<modelo>/fold<k>/`):
+
+| Modelos | Curvas |
+|---|---|
+| YOLO11 / RT-DETR | pérdidas, mAP@0.5, mAP@0.5:0.95, precisión, sensibilidad y tasa de aprendizaje (registro nativo de Ultralytics) |
+| Faster R-CNN | pérdida total y por componente cada 20 iteraciones, tasa de aprendizaje, pérdida por época y mAP@0.5 de validación |
+| Clasificadores | pérdida cada 20 iteraciones, tasa de aprendizaje, pérdida por época, F1 macro y exactitud de validación |
+
+Abrir TensorBoard (en otra terminal, mientras se entrena):
+
+```bash
+tensorboard --logdir training/runs --port 6006
+```
+
+y entrar a http://localhost:6006. Para ver solo un modelo:
+`--logdir training/runs/protozoa/yolo11s_1280`. Si el equipo con GPU es remoto,
+desde tu computador: `ssh -L 6006:localhost:6006 usuario@servidor` y luego
+abrir http://localhost:6006.
+
+`train_yolo.py` activa la opción `tensorboard` en la configuración global de
+Ultralytics (`yolo settings`), que queda activada para otros proyectos en ese
+equipo; se desactiva con `yolo settings tensorboard=False`.
+
 ## 4. Clasificadores (C2, A1, A5)
 
 ```bash

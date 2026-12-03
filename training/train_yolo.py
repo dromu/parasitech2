@@ -72,8 +72,9 @@ def main():
     ap.add_argument("--cpu-bench", type=int, default=20, help="Imágenes para medir tiempo en CPU (0 = no)")
     args = ap.parse_args()
 
-    from ultralytics import RTDETR, YOLO
+    from ultralytics import RTDETR, YOLO, settings
 
+    settings.update({"tensorboard": True})  # curvas en la carpeta de la corrida
     seed_everything(args.seed)
     name = run_name(args.model, args.imgsz, args.tag)
     out = RUNS / args.branch / name / f"fold{args.fold}"

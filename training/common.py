@@ -55,6 +55,24 @@ def seed_everything(seed: int) -> None:
         pass
 
 
+class _NoWriter:
+    def add_scalar(self, *a, **k):
+        pass
+
+    def close(self):
+        pass
+
+
+def tb_writer(logdir):
+    """SummaryWriter de TensorBoard en logdir (o uno vacío si tensorboard no está instalado)."""
+    try:
+        from torch.utils.tensorboard import SummaryWriter
+    except ImportError:
+        print("Aviso: tensorboard no está instalado; no se guardan curvas (pip install tensorboard).")
+        return _NoWriter()
+    return SummaryWriter(log_dir=str(logdir))
+
+
 def load_json(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)

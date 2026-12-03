@@ -24,7 +24,7 @@ from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import transforms as T
 
-from common import BACKGROUND, PROTOZOA_CLASSES, RUNS, branch_dir, save_json, seed_everything
+from common import BACKGROUND, PROTOZOA_CLASSES, RUNS, branch_dir, save_json, seed_everything, tb_writer
 
 
 class CropDS(Dataset):
@@ -208,6 +208,7 @@ def main():
     crit = torch.nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
 
     best, log, t0 = -1.0, [], time.time()
+    tb, step = tb_writer(out), 0
     for ep in range(1, args.epochs + 1):
         model.train()
         losses = []
@@ -219,14 +220,22 @@ def main():
             scaler.scale(loss).backward()
             scaler.step(opt); scaler.update(); sched.step()
             losses.append(loss.item())
+            step += 1
+            if step % 20 == 0:
+                tb.add_scalar("train/loss", loss.item(), step)
+                tb.add_scalar("train/lr", opt.param_groups[0]["lr"], step)
         lv, yv = infer(model, dl["val"], device)
         f1 = f1_score(yv, lv.argmax(1), labels=list(range(len(names))), average="macro", zero_division=0)
         log.append({"epoch": ep, "loss": float(np.mean(losses)), "val_macro_F1": float(f1)})
         print(log[-1], flush=True)
+        tb.add_scalar("epoch/train_loss", log[-1]["loss"], ep)
+        tb.add_scalar("epoch/val_macro_F1", f1, ep)
+        tb.add_scalar("epoch/val_accuracy", float((lv.argmax(1) == yv).mean()), ep)
         if f1 > best:
             best = f1
             torch.save(model.state_dict(), out / "best.pt")
     train_min = (time.time() - t0) / 60
+    tb.close()
     save_json(log, out / "train_log.json")
 
     model.load_state_dict(torch.load(out / "best.pt", map_location=device, weights_only=True))

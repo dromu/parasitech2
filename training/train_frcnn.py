@@ -24,7 +24,7 @@ from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from torchvision.transforms import ColorJitter
 from torchvision.transforms import functional as TF
 
-from common import RUNS, fold_paths, images_dir, load_json, negatives_path, save_json, seed_everything
+from common import RUNS, fold_paths, images_dir, load_json, negatives_path, save_json, seed_everything, tb_writer
 from det_metrics import coco_map
 
 
@@ -134,6 +134,7 @@ def main():
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
 
     best_map, log = -1.0, []
+    tb, step = tb_writer(out), 0
     t0 = time.time()
     for ep in range(1, args.epochs + 1):
         model.train()
@@ -142,22 +143,32 @@ def main():
             imgs = [i.to(device) for i in imgs]
             tgts = [{"boxes": t["boxes"].to(device), "labels": t["labels"].to(device)} for t in tgts]
             with torch.autocast(device.type, enabled=device.type == "cuda"):
-                loss = sum(model(imgs, tgts).values())
+                parts = model(imgs, tgts)
+                loss = sum(parts.values())
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(params, 10.0)
             scaler.step(opt); scaler.update(); sched.step()
             losses.append(loss.item())
+            step += 1
+            if step % 20 == 0:
+                tb.add_scalar("train/loss", loss.item(), step)
+                for k, v in parts.items():
+                    tb.add_scalar(f"train/{k}", v.item(), step)
+                tb.add_scalar("train/lr", opt.param_groups[0]["lr"], step)
         row = {"epoch": ep, "loss": float(np.mean(losses))}
+        tb.add_scalar("epoch/train_loss", row["loss"], ep)
         if ep % args.eval_every == 0 or ep == args.epochs:
             row["val_mAP50"] = coco_map(gt["val"], predict_coco(model, gt["val"], img_dir, device))["mAP50"]
             if row["val_mAP50"] > best_map:
                 best_map = row["val_mAP50"]
                 torch.save(model.state_dict(), out / "best.pt")
+            tb.add_scalar("epoch/val_mAP50", row["val_mAP50"], ep)
         log.append(row)
         print(row, flush=True)
     train_min = (time.time() - t0) / 60
+    tb.close()
     save_json(log, out / "train_log.json")
 
     model.load_state_dict(torch.load(out / "best.pt", map_location=device, weights_only=True))

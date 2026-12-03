@@ -144,9 +144,9 @@ bash run_protozoa_classifiers.sh
 | `convnext_tiny.fb_in22k_ft_in1k` | 224 |
 | `vit_small_patch16_224.augreg_in21k_ft_in1k` | 224 |
 
-   Muestreo balanceado por clase, AdamW con coseno, *label smoothing*, mejor
-   época según F1 macro en la validación interna, y *temperature scaling* para la
-   calibración.
+   Muestreo balanceado por clase, AdamW con coseno, *label smoothing*, **50 épocas
+   completas, sin parada temprana**; se guarda la mejor época según el F1 macro de
+   la validación interna (`best_epoch` queda en `metrics.json`), y *temperature scaling* para la calibración.
 3. Ablación A1 sobre el clasificador elegido (`BEST=...`): sin clase fondo
    (`--no-background`) y con fondo difícil (`--hard-negatives`).
 4. `evaluate_classification.py` genera `classification_summary.md / .csv`,

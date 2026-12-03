@@ -1,7 +1,8 @@
 """Entrena un clasificador de timm sobre los recortes de una partición.
 
 - Clases: 7 protozoos + "fondo" (sin fondo con --no-background, ablación A1).
-- El mejor epoch se elige por F1 macro en la validación interna.
+- 50 épocas completas, sin parada temprana; se guarda la mejor época según el
+  F1 macro de la validación interna.
 - Calibración: temperature scaling ajustado en la validación interna (A5).
 - Guarda predicciones del test y métricas en runs/<rama>_cls/<modelo>/fold<k>/.
 
@@ -137,7 +138,9 @@ def main():
     ap.add_argument("--model", required=True, help="Nombre de timm, p. ej. resnet50.a1_in1k")
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--img-size", type=int, default=None, help="Por defecto, el del modelo preentrenado")
-    ap.add_argument("--epochs", type=int, default=40)
+    ap.add_argument("--epochs", type=int, default=50)
+    ap.add_argument("--patience", type=int, default=0,
+                    help="Épocas sin mejorar el F1 macro de validación antes de detenerse (0 = sin parada temprana)")
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--wd", type=float, default=0.05)
@@ -207,7 +210,7 @@ def main():
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
     crit = torch.nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
 
-    best, log, t0 = -1.0, [], time.time()
+    best, best_ep, log, t0 = -1.0, 0, [], time.time()
     tb, step = tb_writer(out), 0
     for ep in range(1, args.epochs + 1):
         model.train()
@@ -232,8 +235,11 @@ def main():
         tb.add_scalar("epoch/val_macro_F1", f1, ep)
         tb.add_scalar("epoch/val_accuracy", float((lv.argmax(1) == yv).mean()), ep)
         if f1 > best:
-            best = f1
+            best, best_ep = f1, ep
             torch.save(model.state_dict(), out / "best.pt")
+        elif args.patience and ep - best_ep >= args.patience:
+            print(f"Parada temprana en la época {ep}: sin mejora desde la época {best_ep}.")
+            break
     train_min = (time.time() - t0) / 60
     tb.close()
     save_json(log, out / "train_log.json")
@@ -271,7 +277,7 @@ def main():
     save_json({
         **res, "model": name, "arch": args.model, "fold": args.fold, "seed": args.seed, "img_size": size,
         "classes": names, "n_train": len(parts["train"]), "n_val": len(parts["val"]), "n_test": len(parts["test"]),
-        "best_val_macro_F1": best, "train_minutes": round(train_min, 1), "cpu_s_per_crop": cpu_s,
+        "best_val_macro_F1": best, "best_epoch": best_ep, "epochs_trained": len(log), "train_minutes": round(train_min, 1), "cpu_s_per_crop": cpu_s,
         "params_M": round(sum(p.numel() for p in model.parameters()) / 1e6, 2),
     }, out / "metrics.json")
     print(f"Test: acc parásitos={res['accuracy_parasites']:.3f}  F1 macro parásitos={res['macro_F1_parasites']:.3f}  "

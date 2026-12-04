@@ -19,3 +19,8 @@ training/runs/
 training/**/__pycache__/
 training/logs/
 training/review/
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out

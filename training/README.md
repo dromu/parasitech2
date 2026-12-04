@@ -227,7 +227,7 @@ python apply_review.py --ann /ruta/ParasitoBank.json --decisions ~/Descargas/dec
 | A5 Calibración | columnas `ECE` y `ECE_calibrated` | `classification_summary.md` |
 | C6 Tiempo en CPU | `cpu_s_per_image`, `cpu_s_per_crop` | ambas |
 
-Pendiente para las siguientes etapas: rama Helmintos (Chula), dos etapas (A+B),
+Pendiente para las siguientes etapas: dos etapas (A+B),
 inferencia por mosaicos (SAHI), línea base con los modelos actuales y pruebas
 estadísticas entre modelos.
 

@@ -152,6 +152,38 @@ bash run_protozoa_classifiers.sh
 4. `evaluate_classification.py` genera `classification_summary.md / .csv`,
    F1 por clase y matrices de confusión sumadas.
 
+## Revisión de parásitos sin anotar
+
+Si en ParasitoBank quedaron parásitos sin anotar, el detector los "encuentra"
+y se cuentan como falsos positivos (y en el entrenamiento se aprenden como
+fondo). Para corregirlo, después de entrenar los detectores:
+
+```bash
+python review_unannotated.py                 # busca candidatos y crea review/protozoa/revision.html
+```
+
+- Candidatos: detecciones con confianza ≥ 0,3 que no coinciden con ningún
+  recuadro anotado, combinando todos los detectores (predicciones fuera de
+  partición). Primero aparecen los que marcaron **varios detectores a la vez**.
+- `revision.html` se abre en el navegador, sin internet. Por cada candidato
+  muestra el objeto ampliado y su contexto en el campo. Atajos: `1` parásito
+  (con la especie en la lista), `2` detritus, `3` dudoso, `↑`/`↓` moverse.
+  Lo revisado se guarda solo en el navegador; al terminar, **Descargar decisiones.csv**.
+
+```bash
+python apply_review.py --ann /ruta/ParasitoBank.json --decisions ~/Descargas/decisiones.csv \
+    --out /ruta/ParasitoBank_revisado.json
+```
+
+- Agrega un recuadro por cada "parásito" (con `"source": "revision_parasitech"`),
+  sin modificar el JSON original.
+- Escribe `results/protozoa/revision_anotaciones.md`: porcentaje de candidatos que
+  eran parásitos reales, según cuántos detectores coincidían y según la especie
+  (dato para el artículo).
+- Para reentrenar con las anotaciones corregidas, vuelve a correr
+  `prepare_protozoa.py --ann /ruta/ParasitoBank_revisado.json ...` en una copia
+  limpia de `work/` y `runs/` (o guarda las anteriores para comparar antes y después).
+
 ## 5. Correspondencia con el artículo
 
 | Comparación | Qué corre | Tabla |

@@ -18,3 +18,4 @@ training/work/
 training/runs/
 training/**/__pycache__/
 training/logs/
+training/review/

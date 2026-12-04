@@ -149,11 +149,17 @@ def main():
         img_names[a["image_id"]].add(cat_name[a["category_id"]])
 
     helminth_imgs = {i for i, n in img_names.items() if n & PB_HELMINTHS}
+    # Campos con helmintos y protozoos (p. ej. tras la revisión de anotaciones):
+    # no sirven como "campo sin protozoos" ni para entrenar la rama; se excluyen.
+    mixed_imgs = {i for i in helminth_imgs if img_names[i] & set(PB_TO_PROTOZOA)}
+    negative_imgs = helminth_imgs - mixed_imgs
     excluded_imgs = {i for i, n in img_names.items() if n & PB_EXCLUDED and i not in helminth_imgs}
     keep = [im for im in pb["images"] if im["id"] not in helminth_imgs | excluded_imgs]
     keep_ids = {im["id"] for im in keep}
     print(f"ParasitoBank: {len(pb['images'])} imágenes")
-    print(f"  con helmintos -> conjunto negativo: {len(helminth_imgs)}")
+    print(f"  con helmintos -> conjunto negativo: {len(negative_imgs)}")
+    if mixed_imgs:
+        print(f"  con helmintos y protozoos -> fuera: {len(mixed_imgs)}")
     print(f"  con clases excluidas {sorted(PB_EXCLUDED)} -> fuera: {len(excluded_imgs)}")
     print(f"  rama Protozoos: {len(keep)} imágenes")
 
@@ -177,7 +183,7 @@ def main():
 
     negatives = {
         "info": coco["info"], "licenses": coco["licenses"], "categories": coco["categories"],
-        "images": [im for im in pb["images"] if im["id"] in helminth_imgs], "annotations": [],
+        "images": [im for im in pb["images"] if im["id"] in negative_imgs], "annotations": [],
     }
     save_json(negatives, coco_dir / "negatives.json")
 

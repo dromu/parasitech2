@@ -22,7 +22,8 @@ COLS = ["accuracy", "macro_F1", "accuracy_parasites", "macro_F1_parasites",
         "parasite_sensitivity", "background_specificity",
         "sens_50", "sens_correct_50", "spec_bg_50", "spec_hard_50",
         "sens_95", "sens_correct_95", "spec_bg_95", "spec_hard_95",
-        "ECE", "ECE_calibrated", "cpu_s_per_crop", "params_M", "train_minutes"]
+        "ECE", "ECE_calibrated", "cpu_s_per_crop", "params_M", "train_minutes",
+        "ext_accuracy", "ext_sens_95", "unseen_pred_background", "unseen_accepted_95", "unseen_mean_conf"]
 
 
 def main():
@@ -64,7 +65,7 @@ def main():
             return v
         return v + (f" ± {s * 100:.1f}" if pct else f" ± {s * 1000:.0f}")
 
-    lines = ["| Modelo | Folds | Exactitud (parásitos) | F1 macro (parásitos) | "
+    lines = ["| Modelo | Corridas | Exactitud (parásitos) | F1 macro (parásitos) | "
              "Sensibilidad @95 % | Especie correcta @95 % | Especif. fondo aleatorio @95 % | "
              "Especif. fondo difícil @95 % | ECE | ECE calibrado | ms/recorte CPU |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -75,6 +76,16 @@ def main():
             f"{f('sens_95')} | {f('sens_correct_95')} | {f('spec_bg_95')} | {f('spec_hard_95')} | "
             f"{f('ECE')} | {f('ECE_calibrated')} | {f('cpu_s_per_crop', False)} |")
     (out / "classification_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    if summary["ext_accuracy_mean"].notna().any():
+        el = ["| Modelo | Exactitud externa | Sensib. externa @95 % | Especie no vista: clasificada como fondo | "
+              "aceptada como parásito @95 % | confianza media |", "|---|---|---|---|---|---|"]
+        for model, s in summary.iterrows():
+            f = lambda c: fmt(s[f"{c}_mean"], s[f"{c}_std"])
+            el.append(f"| {model} | {f('ext_accuracy')} | {f('ext_sens_95')} | {f('unseen_pred_background')} | "
+                      f"{f('unseen_accepted_95')} | {f('unseen_mean_conf')} |")
+        (out / "classification_external.md").write_text("\n".join(el) + "\n", encoding="utf-8")
+        lines += ["", "Prueba externa / especie no vista:"] + el
 
     pc = pd.DataFrame(per_class).groupby(["model", "clase"])["F1"].mean().reset_index()
     pc.pivot(index="clase", columns="model", values="F1").to_csv(out / "classification_f1_per_class.csv")

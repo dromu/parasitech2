@@ -4,8 +4,8 @@ Pipeline para entrenar y comparar detectores y clasificadores, y generar las
 tablas del artículo. Esta carpeta es independiente de la app: tiene su propio
 `requirements.txt` y no se instala en Streamlit Cloud.
 
-Por ahora cubre la **rama Protozoos** (ParasitoBank). La rama Helmintos
-(Chula-ParasiteEgg-11) se agregará con la misma estructura.
+Cubre la **rama Protozoos** (ParasitoBank) y la **rama Helmintos**
+(Chula-ParasiteEgg-11, con prueba externa en ParasitoBank).
 
 ## 1. Instalación (equipo con GPU)
 
@@ -151,6 +151,37 @@ bash run_protozoa_classifiers.sh
    (`--no-background`) y con fondo difícil (`--hard-negatives`).
 4. `evaluate_classification.py` genera `classification_summary.md / .csv`,
    F1 por clase y matrices de confusión sumadas.
+
+## Rama Helmintos (Chula-ParasiteEgg-11)
+
+Se entrenan solo los ganadores de la rama Protozoos: **YOLO11-s** (detector) y
+**ViT-S** (clasificador con clase fondo), cada uno con **3 semillas**.
+
+```bash
+python prepare_helminths.py \
+    --train-ann /ruta/chula/labels.json --train-images /ruta/chula/imagenes_entrenamiento \
+    --test-ann /ruta/chula/test_labels_200.json --test-images /ruta/chula/imagenes_prueba \
+    --pb-ann /ruta/ParasitoBank.json --pb-images /ruta/ParasitoBank/imagenes
+nohup bash run_helminths_2gpus.sh > logs_helminths_total.txt 2>&1 &
+```
+
+| Conjunto | Origen | Uso |
+|---|---|---|
+| Entrenamiento / validación interna (10 %) | `labels.json` de Chula (11.000 imágenes) | Entrenar y elegir checkpoint y umbral |
+| Prueba | `test_labels_200.json` de Chula (2.200 imágenes) | Métricas principales |
+| Prueba externa | ParasitoBank: *Ascaris*, *Taenia*, *Trichuris* | Generalización a fotos por ocular de otro laboratorio |
+| Especie no vista | ParasitoBank: *Strongyloides* | ¿El modelo la ignora o la confunde con otra especie? |
+| Campos negativos | ParasitoBank sin helmintos (campos de protozoos) | Falsos positivos |
+
+- Las imágenes se reducen **una vez** a 1024 px de lado mayor (con sus recuadros;
+  se respeta la orientación EXIF con que se anotaron). El detector entrena a 640 px.
+- Detector: 100 épocas (paciencia 40), lote 32. Clasificador: 50 épocas, 1 recorte
+  de fondo aleatorio por imagen. Como el entrenamiento no depende de un detector
+  previo, detector y clasificador entrenan a la vez en las dos GPUs.
+- Las semillas 1 y 2 se guardan en `fold0_seed1`, `fold0_seed2`.
+- Tablas en `results/helminths/`: `detection_summary.md`, `detection_external.md`
+  (prueba externa por especie y especie no vista), `classification_summary.md` y
+  `classification_external.md`.
 
 ## Revisión de parásitos sin anotar
 

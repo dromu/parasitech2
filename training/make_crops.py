@@ -24,7 +24,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from common import BACKGROUND, PROTOZOA_CLASSES, branch_dir, images_dir, load_json, seed_everything
+from common import (
+    BACKGROUND, UNSEEN_LABEL, branch_classes, branch_dir, extra_sets, images_dir, load_json, seed_everything,
+)
 
 
 def square_crop(img: Image.Image, cx, cy, side, out_size):
@@ -64,7 +66,8 @@ def main():
     coco = load_json(d / "coco" / "all.json")
     img_dir = images_dir(args.branch)
     out = d / "crops"
-    labels = PROTOZOA_CLASSES + [BACKGROUND]
+    classes = branch_classes(args.branch)
+    labels = classes + [BACKGROUND] + ([UNSEEN_LABEL] if extra_sets(args.branch) else [])
     for name in labels:
         (out / name).mkdir(parents=True, exist_ok=True)
 
@@ -112,7 +115,7 @@ def main():
             gt_boxes.append((x, y, x + w, y + h))
             side = max(w, h) * (1 + 2 * args.context)
             save(square_crop(img, x + w / 2, y + h / 2, side, args.size),
-                 PROTOZOA_CLASSES[a["category_id"] - 1], "gt", a["id"])
+                 classes[a["category_id"] - 1], "gt", a["id"])
 
         # Fondo aleatorio: dentro del campo y sin tocar ningún parásito (con margen)
         margin = [(b[0] - 0.1 * (b[2] - b[0]), b[1] - 0.1 * (b[3] - b[1]),
@@ -145,6 +148,26 @@ def main():
             save(square_crop(img, x + w / 2, y + h / 2, side, args.size), BACKGROUND, "hard", k)
             k += 1
 
+    # Conjuntos extra (prueba externa, especie no vista): solo recortes de parásitos, solo para evaluar
+    for extra, path in extra_sets(args.branch).items():
+        ex = load_json(path)
+        ex_anns = defaultdict(list)
+        for a in ex["annotations"] + ex.get("unseen_annotations", []):
+            ex_anns[a["image_id"]].append(a)
+        for im in ex["images"]:
+            img = Image.open(img_dir / im["file_name"]).convert("RGB")
+            meta = {"image_id": im["id"], "file_name": im["file_name"], "fold": extra,
+                    **{c: extra for c in role_cols}}
+            for a in ex_anns[im["id"]]:
+                x, y, w, h = a["bbox"]
+                label = classes[a["category_id"] - 1] if a["category_id"] > 0 else UNSEEN_LABEL
+                rel = f"{label}/{Path(im['file_name']).stem}_{extra}{a['id']}.jpg"
+                side = max(w, h) * (1 + 2 * args.context)
+                square_crop(img, x + w / 2, y + h / 2, side, args.size).save(out / rel, quality=95)
+                rows.append({"path": rel, "label": label, "label_idx": labels.index(label),
+                             "source": extra, **meta})
+                n[(label, extra)] += 1
+
     with open(out / "manifest.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
@@ -152,7 +175,7 @@ def main():
 
     print("Recortes generados:")
     for name in labels:
-        parts = ", ".join(f"{s}={n[(name, s)]}" for s in ("gt", "bg", "hard") if n[(name, s)])
+        parts = ", ".join(f"{s}={v}" for (lab, s), v in sorted(n.items()) if lab == name and v)
         print(f"  {name:20s} {parts}")
     print(f"Manifiesto: {out / 'manifest.csv'}")
 

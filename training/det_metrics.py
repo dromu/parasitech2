@@ -156,3 +156,42 @@ def evaluate_run(gt_val, preds_val, gt_test, preds_test, neg=None, preds_neg=Non
     if neg is not None and preds_neg is not None:
         res.update(negatives_metrics(neg, preds_neg, thr))
     return res
+
+
+def recall_per_class(gt: dict, preds: list, thr: float, iou_thr: float = 0.5) -> dict:
+    """Sensibilidad por clase (solo clases con recuadros en gt)."""
+    tp, _, fn = match_counts(gt, preds, thr, iou_thr)
+    return {c: tp[c] / (tp[c] + fn[c]) for c in tp if tp[c] + fn[c] > 0}
+
+
+def unseen_metrics(gt: dict, preds: list, thr: float, iou_thr: float = 0.3) -> dict:
+    """Qué hace el modelo con una especie que no vio en el entrenamiento.
+
+    gt["unseen_annotations"]: recuadros de la especie no vista. Una larva cuenta
+    como 'confundida' si alguna detección (de cualquier especie) con confianza
+    >= thr la cubre con IoU >= iou_thr; si no, 'sin detección' (lo deseable).
+    """
+    boxes = [(a["image_id"], a["bbox"]) for a in gt.get("unseen_annotations", [])]
+    if not boxes:
+        return {}
+    by_img = {}
+    for p in preds:
+        if p["score"] >= thr:
+            by_img.setdefault(p["image_id"], []).append(p)
+    confused, scores, classes = 0, [], {}
+    for iid, (x, y, w, h) in boxes:
+        cand = by_img.get(iid, [])
+        if not cand:
+            continue
+        b = np.array([[p["bbox"][0], p["bbox"][1], p["bbox"][0] + p["bbox"][2], p["bbox"][1] + p["bbox"][3]]
+                      for p in cand])
+        ious = _iou(np.array([x, y, x + w, y + h]), b)
+        j = int(np.argmax(ious))
+        if ious[j] >= iou_thr:
+            confused += 1
+            scores.append(cand[j]["score"])
+            classes[cand[j]["category_id"]] = classes.get(cand[j]["category_id"], 0) + 1
+    n = len(boxes)
+    return {"unseen_n": n, "unseen_no_detection": (n - confused) / n, "unseen_confused": confused / n,
+            "unseen_mean_conf": float(np.mean(scores)) if scores else float("nan"),
+            "unseen_confused_as": classes}

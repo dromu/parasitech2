@@ -3,7 +3,10 @@
 Al terminar guarda predicciones en formato COCO sobre:
   - val   (validación interna: se usa para elegir el umbral de confianza)
   - test  (la partición externa del fold: métricas que se reportan)
-  - neg   (campos con helmintos, sin protozoos: falsos positivos)
+  - neg   (campos sin parásitos de la rama: falsos positivos)
+  - extra (conjuntos coco/extra_*.json de la rama, p. ej. la prueba externa)
+
+Con --seed distinto de 0 la corrida se guarda en fold<k>_seed<s>.
 
 Uso:
     python train_yolo.py --model yolo11s.pt --fold 0
@@ -16,8 +19,8 @@ import time
 from pathlib import Path
 
 from common import (
-    RUNS, branch_dir, fold_paths, images_dir, load_json, negatives_path, save_json,
-    seed_everything,
+    RUNS, branch_dir, extra_sets, fold_paths, images_dir, load_json, negatives_path, run_dir_name,
+    save_json, seed_everything,
 )
 
 
@@ -77,7 +80,7 @@ def main():
     settings.update({"tensorboard": True})  # curvas en la carpeta de la corrida
     seed_everything(args.seed)
     name = run_name(args.model, args.imgsz, args.tag)
-    out = RUNS / args.branch / name / f"fold{args.fold}"
+    out = RUNS / args.branch / name / run_dir_name(args.fold, args.seed)
     out.mkdir(parents=True, exist_ok=True)
     data_yaml = branch_dir(args.branch) / "yolo" / f"fold{args.fold}.yaml"
     is_detr = "rtdetr" in Path(args.model).stem.lower()
@@ -109,6 +112,9 @@ def main():
     save_json(predict_coco(model, gt["test"], img_dir, args.imgsz, args.device), out / "pred_test.json")
     gpu_s = (time.time() - t0) / max(len(gt["val"]["images"]) + len(gt["test"]["images"]), 1)
     save_json(predict_coco(model, neg, img_dir, args.imgsz, args.device), out / "pred_neg.json")
+    for extra, path in extra_sets(args.branch).items():
+        save_json(predict_coco(model, load_json(path), img_dir, args.imgsz, args.device),
+                  out / f"pred_extra_{extra}.json")
 
     cpu_s = cpu_benchmark(best, is_detr, gt["test"], img_dir, args.imgsz, args.cpu_bench) if args.cpu_bench else None
     save_json({

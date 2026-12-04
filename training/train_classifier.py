@@ -25,7 +25,10 @@ from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import transforms as T
 
-from common import BACKGROUND, PROTOZOA_CLASSES, RUNS, branch_dir, save_json, seed_everything, tb_writer
+from common import (
+    BACKGROUND, RUNS, UNSEEN_LABEL, branch_classes, branch_dir, run_dir_name, save_json, seed_everything,
+    tb_writer,
+)
 
 
 class CropDS(Dataset):
@@ -162,7 +165,7 @@ def main():
     device = torch.device(args.device if torch.cuda.is_available() or args.device == "cpu" else "cpu")
     crops = branch_dir(args.branch) / "crops"
     df = pd.read_csv(crops / "manifest.csv")
-    names = PROTOZOA_CLASSES + ([] if args.no_background else [BACKGROUND])
+    names = branch_classes(args.branch) + ([] if args.no_background else [BACKGROUND])
     df = df.assign(y=df["label"].map({n: i for i, n in enumerate(names)}).fillna(-1).astype(int))
     bg_idx = None if args.no_background else names.index(BACKGROUND)
     role = df[f"role_fold{args.fold}"]
@@ -187,7 +190,7 @@ def main():
     tf_eval = T.Compose([T.Resize(size), T.CenterCrop(size), T.ToTensor(), norm])
 
     name = args.model.split(".")[0] + ("_nobg" if args.no_background else "") + (f"_{args.tag}" if args.tag else "")
-    out = RUNS / f"{args.branch}_cls" / name / f"fold{args.fold}"
+    out = RUNS / f"{args.branch}_cls" / name / run_dir_name(args.fold, args.seed)
     out.mkdir(parents=True, exist_ok=True)
 
     train_ds = CropDS(parts["train"], crops, tf_train)
@@ -262,6 +265,34 @@ def main():
     for i, n in enumerate(names):
         pred[f"p_{n}"] = p_cal[:, i]
     pred.to_csv(out / "pred_test.csv", index=False)
+
+    # Conjuntos extra (rama Helmintos): prueba externa y especie no vista
+    for extra in ("externa", "no_vista"):
+        part = df[role == extra]
+        if extra == "no_vista":  # solo la especie no vista, no los huevos conocidos de esas imágenes
+            part = part[part["label"] == UNSEEN_LABEL]
+        if part.empty:
+            continue
+        le, ye = infer(model, DataLoader(CropDS(part, crops, tf_eval), batch_size=args.batch * 2,
+                                         num_workers=args.workers), device)
+        pe = torch.softmax(torch.tensor(le) / temp, 1).numpy()
+        pred_e, conf_e = pe.argmax(1), pe.max(1)
+        is_par = pred_e != bg_idx if bg_idx is not None else np.ones_like(pred_e, bool)
+        if extra == "externa":
+            known = ye >= 0
+            res["ext_accuracy"] = float((pred_e[known] == ye[known]).mean()) if known.any() else float("nan")
+            res["ext_sens_95"] = float((is_par & (conf_e >= 0.95))[known].mean()) if known.any() else float("nan")
+            res["ext_per_class_recall"] = {
+                names[c]: float((pred_e[ye == c] == c).mean()) for c in sorted(set(ye[known].tolist()))}
+        else:
+            res["unseen_n"] = int(len(pe))
+            res["unseen_pred_background"] = float((~is_par).mean())
+            res["unseen_accepted_95"] = float((is_par & (conf_e >= 0.95)).mean())
+            res["unseen_mean_conf"] = float(conf_e.mean())
+        out_e = part[["path", "label", "image_id"]].copy()
+        out_e["pred"] = [names[i] for i in pred_e]
+        out_e["conf"] = conf_e
+        out_e.to_csv(out / f"pred_{extra}.csv", index=False)
 
     cpu_s = None
     if args.cpu_bench:

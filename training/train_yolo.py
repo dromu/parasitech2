@@ -24,6 +24,32 @@ from common import (
 )
 
 
+def patch_rtdetr():
+    """Evita 'Inference tensors cannot be saved for backward' en RT-DETR (Ultralytics).
+
+    El decodificador guarda en caché las anclas según el tamaño del mapa de
+    características. Si se calcularon durante una pasada de inferencia (validación,
+    conteo de FLOPs) y luego llega un lote de entrenamiento del mismo tamaño, se
+    reutilizan tensores de inferencia y el backward falla. Aquí se fuerzan a
+    recalcular en ese caso.
+    """
+    import torch
+    from ultralytics.nn.modules.head import RTDETRDecoder
+
+    if getattr(RTDETRDecoder, "_parasitech_patched", False):
+        return
+    original = RTDETRDecoder._get_decoder_input
+
+    def _get_decoder_input(self, feats, shapes, *args, **kwargs):
+        vm = getattr(self, "valid_mask", None)
+        if torch.is_grad_enabled() and isinstance(vm, torch.Tensor) and vm.is_inference():
+            self.shapes = []
+        return original(self, feats, shapes, *args, **kwargs)
+
+    RTDETRDecoder._get_decoder_input = _get_decoder_input
+    RTDETRDecoder._parasitech_patched = True
+
+
 def run_name(model: str, imgsz: int, tag: str) -> str:
     base = Path(model).stem.replace(".", "_")
     return f"{base}_{imgsz}" + (f"_{tag}" if tag else "")
@@ -84,6 +110,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     data_yaml = branch_dir(args.branch) / "yolo" / f"fold{args.fold}.yaml"
     is_detr = "rtdetr" in Path(args.model).stem.lower()
+    if is_detr:
+        patch_rtdetr()
 
     model = (RTDETR if is_detr else YOLO)(args.model)
     t0 = time.time()

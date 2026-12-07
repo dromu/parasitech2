@@ -24,7 +24,10 @@ from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from torchvision.transforms import ColorJitter
 from torchvision.transforms import functional as TF
 
-from common import RUNS, fold_paths, images_dir, load_json, negatives_path, save_json, seed_everything, tb_writer
+from common import (
+    RUNS, extra_sets, fold_paths, images_dir, load_json, negatives_path, run_dir_name, save_json,
+    seed_everything, tb_writer,
+)
 from det_metrics import coco_map
 
 
@@ -113,7 +116,7 @@ def main():
     seed_everything(args.seed)
     device = torch.device(args.device if torch.cuda.is_available() or args.device == "cpu" else "cpu")
     name = f"frcnn_r50v2_{args.min_size}" + (f"_{args.tag}" if args.tag else "")
-    out = RUNS / args.branch / name / f"fold{args.fold}"
+    out = RUNS / args.branch / name / run_dir_name(args.fold, args.seed)
     out.mkdir(parents=True, exist_ok=True)
 
     paths = fold_paths(args.branch, args.fold)
@@ -177,6 +180,8 @@ def main():
     save_json(predict_coco(model, gt["test"], img_dir, device), out / "pred_test.json")
     gpu_s = (time.time() - t0) / max(len(gt["val"]["images"]) + len(gt["test"]["images"]), 1)
     save_json(predict_coco(model, neg, img_dir, device), out / "pred_neg.json")
+    for extra, path in extra_sets(args.branch).items():
+        save_json(predict_coco(model, load_json(path), img_dir, device), out / f"pred_extra_{extra}.json")
 
     cpu_s = None
     if args.cpu_bench:

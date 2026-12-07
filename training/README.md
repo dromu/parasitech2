@@ -154,8 +154,8 @@ bash run_protozoa_classifiers.sh
 
 ## Rama Helmintos (Chula-ParasiteEgg-11)
 
-Se entrenan solo los ganadores de la rama Protozoos: **YOLO11-s** (detector) y
-**ViT-S** (clasificador con clase fondo), cada uno con **3 semillas**.
+Se entrenan los mismos **4 detectores** y **4 clasificadores** (11 especies + fondo)
+que en protozoos, con **1 semilla** (8 corridas en total), repartidos en las dos GPUs.
 
 ```bash
 python prepare_helminths.py \
@@ -175,10 +175,17 @@ nohup bash run_helminths_2gpus.sh > logs_helminths_total.txt 2>&1 &
 
 - Las imágenes se reducen **una vez** a 1024 px de lado mayor (con sus recuadros;
   se respeta la orientación EXIF con que se anotaron). El detector entrena a 640 px.
-- Detector: 100 épocas (paciencia 40), lote 32. Clasificador: 50 épocas, 1 recorte
-  de fondo aleatorio por imagen. Como el entrenamiento no depende de un detector
-  previo, detector y clasificador entrenan a la vez en las dos GPUs.
-- Las semillas 1 y 2 se guardan en `fold0_seed1`, `fold0_seed2`.
+| Modelo | Entrada | Épocas | Lote |
+|---|---|---|---|
+| YOLO11-s, YOLO11-m | 640 | 100 (paciencia 40) | 32 |
+| RT-DETR-L | 640 | 100 (paciencia 40) | 16 |
+| Faster R-CNN R50-FPN v2 | 640 (lado mayor ≤ 1024) | 12 (con ~10.000 imágenes, ≈ 12.000 pasos) | 8 |
+| ResNet-50, ConvNeXt-T, ViT-S | 224 | 50 | 64 |
+| EfficientNetV2-S | 384 | 50 | 32 |
+
+- Los clasificadores usan 1 recorte de fondo aleatorio por imagen. Como nada depende
+  de un detector previo, detectores y clasificadores comparten la misma cola.
+- Otra semilla: `SEED=1 bash run_helminths_2gpus.sh` (se guarda en `fold0_seed1`).
 - Tablas en `results/helminths/`: `detection_summary.md`, `detection_external.md`
   (prueba externa por especie y especie no vista), `classification_summary.md` y
   `classification_external.md`.

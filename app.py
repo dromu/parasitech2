@@ -9,8 +9,7 @@ import streamlit as st
 from PIL import Image, ImageOps
 
 from contorCircle import segment_field
-from detection import detect_candidates
-from prediction import get_learner, predict_batch
+from prediction import BACKGROUND, classify, detect, get_classifier, get_detector, square_crop
 from report import (DISCLAIMER, HELMINTOS, PROTOZOOS, encode, html_name, plain_name,
                     render_report, sci_name)
 from streamlit_img_label import st_img_label
@@ -25,11 +24,11 @@ LOGO = "staticImages/parasitechLogo.png"
 
 MAX_PROCESS_SIDE = 4096      # lado máximo de la imagen (se conserva la resolución original)
 CANVAS_SIZES = {"Mediana": 720, "Grande": 960, "Muy grande": 1200}  # lado máx. del editor (px)
-DEFAULT_CONF = 95            # confianza mínima por defecto para reportar un hallazgo
+DEFAULT_CONF = 95            # confianza mínima del clasificador para reportar un hallazgo
+DEFAULT_DET_CONF = 50        # confianza mínima del detector (su escala no es una probabilidad)
 BOX_COLOR = "#E0115F"
 PREVIEW_SIDE = 1600          # vista previa en pantalla; la descarga va a resolución completa
-BATCH_SIZE = 4               # regiones por lote al clasificar
-SENSITIVITY = {"Baja": 0.2, "Media": 0.5, "Alta": 0.8}
+MATCH_IOU = 0.6              # un recuadro "es" la detección si se superpone al menos así
 
 SPECIES = {
     # size: diámetro típico del objeto como % del lado de la imagen (mín, máx)
@@ -136,17 +135,16 @@ def processed_image(path: str) -> Image.Image:
 
 
 @st.cache_data(max_entries=16, show_spinner=False)
-def auto_regions(path, size_range, sensitivity, max_regions):
-    """Regiones candidatas detectadas automáticamente, en coordenadas de la imagen procesada."""
-    cands = detect_candidates(
-        processed_image(path), size_range[0] / 100, size_range[1] / 100,
-        sensitivity=sensitivity, max_regions=max_regions,
-    )
-    return [
-        {"left": c.box[0], "top": c.box[1], "width": c.box[2] - c.box[0],
-         "height": c.box[3] - c.box[1], "label": ""}
-        for c in cands
-    ]
+def auto_detections(path: str, parasite: str):
+    """Detecciones del detector entrenado, en coordenadas de la imagen procesada."""
+    return detect(processed_image(path), parasite)
+
+
+def box_iou(a, b):
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
 
 
 class CachedImageManager(ImageManager):
@@ -222,26 +220,20 @@ def sidebar():
     mode = st.sidebar.radio(
         "Modo", ["Manual", "Automático"], index=0, horizontal=True,
         label_visibility="collapsed",
-        captions=["Tú marcas las regiones", "Detecta las estructuras"],
+        captions=["Tú marcas las regiones", "El detector las encuentra"],
     )
-    default_size = SPECIES[parasite]["size"]
-    with st.sidebar.expander("🎯 Ajustes de detección", expanded=False):
-        sens = st.select_slider(
-            "Sensibilidad", list(SENSITIVITY), value="Media",
-            help="Alta encuentra más estructuras, pero también más detritus.",
-            disabled=mode != "Automático",
-        )
-        size_range = st.slider(
-            "Tamaño de los objetos (% de la imagen)", 0.5, 40.0, default_size, step=0.5,
-            key=f"size_{parasite}", disabled=mode != "Automático",
-            help="Diámetro aproximado de los huevos o quistes que se buscan.",
-        )
-        max_regions = st.slider("Máximo de regiones", 5, 40, 20, disabled=mode != "Automático")
     min_conf = st.sidebar.slider(
-        "Confianza mínima para reportar", 50, 100, DEFAULT_CONF, step=1, format="%d %%",
+        "Confianza mínima del clasificador", 50, 100, DEFAULT_CONF, step=1, format="%d %%",
         help="Solo se reportan las regiones con esta confianza o más. Las demás quedan "
              "como descartadas y se pueden incluir manualmente.",
     )
+    det_conf = DEFAULT_DET_CONF
+    if mode == "Automático":
+        det_conf = st.sidebar.slider(
+            "Confianza mínima del detector", 10, 95, DEFAULT_DET_CONF, step=5, format="%d %%",
+            help="Umbral para las regiones encontradas por el detector. Su confianza no es una "
+                 "probabilidad, por eso tiene un umbral propio, más bajo que el del clasificador.",
+        )
 
     analyze = st.sidebar.button(
         "🔍  Analizar muestra", type="primary", use_container_width=True,
@@ -254,10 +246,7 @@ def sidebar():
         "Herramienta de apoyo. Los resultados deben ser confirmados por personal "
         "de laboratorio calificado."
     )
-    settings = {
-        "mode": mode, "sensitivity": SENSITIVITY[sens], "size_range": tuple(size_range),
-        "max_regions": max_regions, "min_conf": float(min_conf),
-    }
+    settings = {"mode": mode, "thr": {"cls": float(min_conf), "det": float(det_conf)}}
     return parasite, img_path, img_name, analyze, settings
 
 
@@ -332,46 +321,77 @@ def clamp_rects(rects, width, height):
     return out
 
 
-def run_analysis(im, rects, parasite, resized_img, sig):
+def run_analysis(im, rects, parasite, resized_img, sig, dets=None):
+    """Clasifica las regiones del editor.
+
+    Modo automático: los recuadros que coinciden con una detección conservan la
+    especie y la confianza del detector; los que el usuario agregó o movió se
+    clasifican con el clasificador. Modo manual: todo pasa por el clasificador.
+    """
     rw, rh = im._img.width / resized_img.width, im._img.height / resized_img.height
     rects = clamp_rects(rects, resized_img.width, resized_img.height)
     if not rects:
         st.warning("No hay regiones dentro de la imagen para analizar.", icon="✏️")
         return
-    boxes = [rect_to_box(r) for r in rects]
-    crops = [c for c, _ in im.init_annotation([dict(r) for r in rects])]
-
-    preds = []
-    progress = st.progress(0.0, text="Clasificando regiones…")
-    for start in range(0, len(crops), BATCH_SIZE):
-        preds += predict_batch(crops[start:start + BATCH_SIZE], parasite, k=3)
-        done = min(start + BATCH_SIZE, len(crops))
-        progress.progress(done / len(crops), text=f"Clasificando región {done} de {len(crops)}…")
-    progress.empty()
-
-    results = []
-    for crop, box, top in zip(crops, boxes, preds):
-        label, prob = top[0]
-        full_box = (int(box[0] * rw), int(box[1] * rh), int(box[2] * rw), int(box[3] * rh))
+    full_img = im._img
+    items, to_classify = [], []
+    for r in rects:
+        box = rect_to_box(r)
+        full_box = (box[0] * rw, box[1] * rh, box[2] * rw, box[3] * rh)
+        crop = square_crop(full_img, full_box)
         thumb = crop.copy()
         thumb.thumbnail((360, 360))
-        results.append({
-            "box": box, "full_box": full_box, "crop": thumb, "label": label,
-            "confidence": round(prob * 100, 2),
-            "alternatives": [(l, round(p * 100, 2)) for l, p in top[1:]],
-        })
-    # Numeración por confianza: la región 1 es la más segura
-    results.sort(key=lambda r: r["confidence"], reverse=True)
-    for i, r in enumerate(results, start=1):
-        r["n"] = i
+        item = {"box": box, "full_box": tuple(int(v) for v in full_box), "crop": thumb,
+                "alternatives": [], "background": False, "bg_prob": 0.0}
+        match = max(dets or [], key=lambda d: box_iou(d["box"], full_box), default=None)
+        if match is not None and box_iou(match["box"], full_box) >= MATCH_IOU:
+            item.update(label=match["label"], confidence=round(match["score"] * 100, 2), method="Detector")
+        else:
+            item["method"] = "Clasificador"
+            to_classify.append((item, crop))
+        items.append(item)
 
+    if to_classify:
+        with st.spinner(f"Clasificando {len(to_classify)} región(es)…"):
+            probs = classify([c for _, c in to_classify], parasite)
+        for (item, _), p in zip(to_classify, probs):
+            parasites = [(l, v) for l, v in p if l != BACKGROUND]
+            bg = dict(p).get(BACKGROUND, 0.0)
+            item.update(label=parasites[0][0], confidence=round(parasites[0][1] * 100, 2),
+                        alternatives=[(l, round(v * 100, 2)) for l, v in parasites[1:3]],
+                        background=p[0][0] == BACKGROUND, bg_prob=round(bg * 100, 2))
+
+    # Numeración: primero lo que se reporta, por confianza
+    items.sort(key=lambda r: (r["background"], -r["confidence"]))
+    for i, r in enumerate(items, start=1):
+        r["n"] = i
     st.session_state["results"] = {
-        "sig": sig, "parasite": parasite, "items": results,
+        "sig": sig, "parasite": parasite, "items": items,
         "id": hashlib.md5(repr(sig).encode()).hexdigest()[:10], "reports": {},
     }
 
 
-def result_card(r, min_conf, rid):
+def threshold(r, thr):
+    """Umbral que corresponde a la región según quién la clasificó."""
+    return thr["det"] if r.get("method") == "Detector" else thr["cls"]
+
+
+def reported(r, thr):
+    """Se reporta automáticamente si no es fondo y alcanza su confianza mínima."""
+    return not r.get("background") and r["confidence"] >= threshold(r, thr)
+
+
+def thr_text(items, thr):
+    """Texto de los umbrales que aplican a estas regiones."""
+    parts = []
+    if any(r.get("method") == "Clasificador" for r in items):
+        parts.append(f"clasificador ≥ {thr['cls']:.0f} %")
+    if any(r.get("method") == "Detector" for r in items):
+        parts.append(f"detector ≥ {thr['det']:.0f} %")
+    return " · ".join(parts) or f"confianza ≥ {thr['cls']:.0f} %"
+
+
+def result_card(r, thr, rid):
     removed = st.session_state.get(f"rm_{rid}_{r['n']}", False)
     with st.container(border=True):
         c_img, c_txt = st.columns([1, 1.6], vertical_alignment="center")
@@ -379,13 +399,13 @@ def result_card(r, min_conf, rid):
         with c_txt:
             if removed:
                 badge = '<span class="pt-badge-off">Quitada del reporte</span>'
-            elif r["confidence"] >= min_conf:
+            elif reported(r, thr):
                 badge = '<span class="pt-badge-ok">Confianza alta</span>'
             else:
                 badge = '<span class="pt-badge-warn">Incluida manualmente</span>'
             label_cls = "pt-label pt-removed" if removed else "pt-label"
             st.markdown(
-                f'<div class="pt-region">Región {r["n"]}</div>'
+                f'<div class="pt-region">Región {r["n"]} · {r.get("method", "")}</div>'
                 f'<div class="{label_cls}">{html_name(r["label"])}</div>{badge}',
                 unsafe_allow_html=True,
             )
@@ -393,7 +413,7 @@ def result_card(r, min_conf, rid):
         if r["alternatives"]:
             alts = " · ".join(f"{html_name(l)} ({p:.1f} %)" for l, p in r["alternatives"])
             st.markdown(f'<div class="pt-alt">Otras opciones: {alts}</div>', unsafe_allow_html=True)
-        if r["confidence"] >= min_conf:
+        if reported(r, thr):
             st.checkbox("Quitar del reporte", key=f"rm_{rid}_{r['n']}",
                         help="Excluye esta región de la imagen de salida y del CSV.")
         else:
@@ -405,20 +425,22 @@ def _set_manual(rid, n, value):
     st.session_state[f"man_{rid}_{n}"] = value
 
 
-def get_report(res, included, img_path, min_conf):
+def get_report(res, included, img_path, thr):
     """Imagen de salida (vista previa + descarga), recalculada solo si cambia la selección."""
-    key = (min_conf, tuple(r["n"] for r in included))
+    key = (thr["cls"], thr["det"], tuple(r["n"] for r in included))
     if key not in res["reports"]:
-        full = render_report(processed_image(img_path), included, res["parasite"], min_conf)
+        marked = [{**r, "manual": not reported(r, thr)} for r in included]
+        full = render_report(processed_image(img_path), marked, res["parasite"], thr["cls"],
+                             criteria=thr_text(res["items"], thr))
         res["reports"] = {key: (encode(full, max_side=PREVIEW_SIDE), encode(full))}
     return res["reports"][key]
 
 
-def show_results(res, img_name, img_path, stale, min_conf):
+def show_results(res, img_name, img_path, stale, thr):
     items = res["items"]
     rid = res["id"]
-    confident = [r for r in items if r["confidence"] >= min_conf]
-    discarded = [r for r in items if r["confidence"] < min_conf]
+    confident = [r for r in items if reported(r, thr)]
+    discarded = [r for r in items if not reported(r, thr)]
     manual = [r for r in discarded if st.session_state.get(f"man_{rid}_{r['n']}", False)]
     shown = sorted(confident + manual, key=lambda r: r["n"])
     included = [r for r in shown if not st.session_state.get(f"rm_{rid}_{r['n']}", False)]
@@ -447,7 +469,7 @@ def show_results(res, img_name, img_path, stale, min_conf):
         st.markdown(f'<div class="pt-findings">Hallazgos: {chips}</div>', unsafe_allow_html=True)
     else:
         st.info(
-            f"Ninguna región alcanzó una confianza de {min_conf:.0f} %. Revisa las regiones "
+            f"Ninguna región alcanzó la confianza mínima ({thr_text(items, thr)}). Revisa las regiones "
             "descartadas: puedes incluir manualmente las que consideres hallazgos reales.",
         )
 
@@ -455,7 +477,7 @@ def show_results(res, img_name, img_path, stale, min_conf):
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Regiones analizadas", len(items))
     m2.metric("En el reporte", len(included),
-              help=f"Confianza ≥ {min_conf:.0f} % más las incluidas manualmente, "
+              help=f"Regiones con {thr_text(items, thr)}, más las incluidas manualmente, "
                    "menos las quitadas.")
     m3.metric("Confianza promedio", f"{sum(confs) / len(confs):.1f} %" if confs else "—")
     m4.metric("Tipo de parásito", res["parasite"])
@@ -463,11 +485,11 @@ def show_results(res, img_name, img_path, stale, min_conf):
     cols = st.columns(3)
     for i, r in enumerate(shown):
         with cols[i % 3]:
-            result_card(r, min_conf, rid)
+            result_card(r, thr, rid)
 
     pending = [r for r in discarded if r not in manual]
     if pending:
-        label = f"Regiones descartadas ({len(pending)}) · confianza menor a {min_conf:.0f} %"
+        label = f"Regiones descartadas ({len(pending)}) · fondo o por debajo de {thr_text(items, thr)}"
         with st.expander(label, expanded=False):
             st.caption(
                 "Suelen ser detritus u objetos que el modelo no reconoce con seguridad. "
@@ -478,16 +500,18 @@ def show_results(res, img_name, img_path, stale, min_conf):
             for i, r in enumerate(pending):
                 with dcols[i % 4].container(border=True):
                     st.image(r["crop"], use_column_width=True)
-                    st.markdown(
-                        f'<div class="pt-alt">Región {r["n"]} · {html_name(r["label"])} · '
-                        f'{r["confidence"]:.1f} %</div>', unsafe_allow_html=True,
-                    )
+                    if r.get("background"):
+                        txt = (f'Región {r["n"]} · <b>fondo</b> ({r["bg_prob"]:.1f} %) · '
+                               f'posible {html_name(r["label"])} ({r["confidence"]:.1f} %)')
+                    else:
+                        txt = f'Región {r["n"]} · {html_name(r["label"])} · {r["confidence"]:.1f} %'
+                    st.markdown(f'<div class="pt-alt">{txt}</div>', unsafe_allow_html=True)
                     st.button("➕ Incluir en el reporte", key=f"inc_{rid}_{r['n']}",
                               on_click=_set_manual, args=(rid, r["n"], True),
                               use_container_width=True)
 
     with st.spinner("Generando imagen de salida…"):
-        preview, full = get_report(res, included, img_path, min_conf)
+        preview, full = get_report(res, included, img_path, thr)
 
     st.write("")
     left, right = st.columns([1.5, 1])
@@ -501,10 +525,11 @@ def show_results(res, img_name, img_path, stale, min_conf):
                 "Región": r["n"],
                 "Clasificación": plain_name(r["label"]),
                 "Confianza (%)": r["confidence"],
-                "Inclusión": "Automática" if r["confidence"] >= min_conf else "Manual",
+                "Método": r.get("method", ""),
+                "Inclusión": "Automática" if reported(r, thr) else "Manual",
             }
             for r in included
-        ], columns=["Región", "Clasificación", "Confianza (%)", "Inclusión"])
+        ], columns=["Región", "Clasificación", "Confianza (%)", "Método", "Inclusión"])
         st.dataframe(df, hide_index=True, use_container_width=True)
 
         base = os.path.splitext(img_name or "muestra")[0]
@@ -589,28 +614,38 @@ def main():
     rw, rh = im._img.width / resized_img.width, im._img.height / resized_img.height
     auto = cfg["mode"] == "Automático"
 
+    if parasite == "Helminto":
+        st.info(
+            "Los modelos de helmintos se entrenaron con imágenes de cámara de microscopio. "
+            "En fotografías tomadas con celular a través del ocular su sensibilidad es menor: "
+            "revisa la imagen completa y agrega a mano los huevos que no se marquen.", icon="ℹ️",
+        )
+
+    dets = None
     if auto:
-        with st.spinner("Buscando estructuras en la imagen…"):
-            im._rects = auto_regions(
-                img_path, cfg["size_range"], cfg["sensitivity"], cfg["max_regions"]
-            )
-        n = len(im._rects)
-        st.markdown(f"**Se detectaron {n} estructuras candidatas**")
+        try:
+            with st.spinner(f"Buscando estructuras con el detector de {parasite.lower()}s…"):
+                dets = auto_detections(img_path, parasite)
+        except Exception as e:
+            print(f"[ParasiTech] Error en el detector de {parasite}: {e}")
+            st.error(f"El detector de {parasite.lower()}s no está disponible en este momento. "
+                     "Puedes usar el modo manual.")
+            dets = []
+        im._rects = [{"left": d["box"][0], "top": d["box"][1], "width": d["box"][2] - d["box"][0],
+                      "height": d["box"][3] - d["box"][1], "label": ""} for d in dets]
+        n = len(dets)
+        st.markdown(f"**El detector encontró {n} estructura{'s' if n != 1 else ''}**")
         if n:
             st.caption(
-                "Pulsa **Analizar muestra** para clasificarlas. Si quieres, antes puedes "
-                "quitar un recuadro (selecciónalo y pulsa *Quitar seleccionado*), moverlo "
-                "o agregar otro con **+ Agregar recuadro**."
+                "Pulsa **Analizar muestra** para ver los resultados. Antes puedes quitar un "
+                "recuadro (selecciónalo y pulsa *Quitar seleccionado*), moverlo o agregar otro "
+                "con **+ Agregar recuadro**: los recuadros nuevos o movidos los clasifica el "
+                "clasificador."
             )
         else:
-            st.caption(
-                "No se encontraron estructuras. Prueba con sensibilidad **Alta**, ajusta el "
-                "tamaño de los objetos en *Ajustes de detección* o agrega recuadros a mano."
-            )
-        canvas_key = "auto-" + hashlib.md5(
-            repr((img_path, side, cfg["size_range"], cfg["sensitivity"],
-                  cfg["max_regions"])).encode()
-        ).hexdigest()[:12]
+            st.caption("No se encontraron estructuras. Puedes agregar recuadros a mano con "
+                       "**+ Agregar recuadro**.")
+        canvas_key = "auto-" + hashlib.md5(repr((img_path, side, parasite)).encode()).hexdigest()[:12]
     else:
         st.markdown("**Marca las regiones a analizar**")
         st.caption(
@@ -632,21 +667,21 @@ def main():
             st.warning("No hay regiones para analizar. Agrega al menos un recuadro.", icon="✏️")
         else:
             try:
-                with st.spinner(f"Cargando el modelo de {parasite}…"):
-                    get_learner(parasite)
+                with st.spinner(f"Cargando el clasificador de {parasite.lower()}s…"):
+                    get_classifier(parasite)
             except Exception as e:
-                print(f"[ParasiTech] Error cargando modelo {parasite}: {e}")
-                st.error(f"El modelo de {parasite} no está disponible en este momento. "
-                         "Intenta de nuevo en unos minutos.")
+                print(f"[ParasiTech] Error cargando el clasificador de {parasite}: {e}")
+                st.error(f"El clasificador de {parasite.lower()}s no está disponible en este "
+                         "momento. Intenta de nuevo en unos minutos.")
             else:
-                run_analysis(im, rects, parasite, resized_img, sig)
+                run_analysis(im, rects, parasite, resized_img, sig, dets if auto else None)
 
     res = st.session_state.get("results")
     if res and res["sig"][0] == img_path:
         st.divider()
         tol = 0.01 * max(im._img.size)
         show_results(res, img_name, img_path, stale=not same_regions(res["sig"], sig, tol),
-                     min_conf=cfg["min_conf"])
+                     thr=cfg["thr"])
 
     footer()
 

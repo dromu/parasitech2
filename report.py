@@ -233,7 +233,8 @@ def apply_watermark(img: Image.Image) -> Image.Image:
 # --------------------------------------------------------------------------- #
 # Imagen de salida
 # --------------------------------------------------------------------------- #
-def render_report(image: Image.Image, items, parasite: str, min_conf: float) -> Image.Image:
+def render_report(image: Image.Image, items, parasite: str, min_conf: float,
+                  criteria: str | None = None) -> Image.Image:
     """Imagen a resolución completa con recuadros numerados y una banda negra de leyenda.
 
     items: [{"n", "full_box", "label", "confidence"}] ya filtrados para el reporte.
@@ -270,7 +271,7 @@ def render_report(image: Image.Image, items, parasite: str, min_conf: float) -> 
     for it in items:
         ital, suf, _ = sci_name(it["label"])
         conf = f"{it['confidence']:.1f} %".replace(".", ",")
-        if it["confidence"] < min_conf:
+        if it.get("manual", it["confidence"] < min_conf):
             conf += " (manual)"
         w_e = (2 * rb + int(ls * 0.45) + _text_w(tmp, ital, L["italic"])
                + (_text_w(tmp, " " + suf, L["regular"]) if suf else 0)
@@ -303,7 +304,8 @@ def render_report(image: Image.Image, items, parasite: str, min_conf: float) -> 
 
     # Encabezado: datos del análisis a la izquierda, número de hallazgos a la derecha
     top = H + pad_y
-    head = (f"{parasite.upper()}   ·   confianza ≥ {min_conf:.0f} %   ·   "
+    crit = criteria or f"confianza ≥ {min_conf:.0f} %"
+    head = (f"{parasite.upper()}   ·   {crit}   ·   "
             f"{date.today().strftime('%d/%m/%Y')}")
     d.text((pad_x, top + head_h // 2), head, fill=MUTED, font=L["small"], anchor="lm")
     count = f"{len(entries)} hallazgo{'s' if len(entries) != 1 else ''}"
@@ -313,7 +315,7 @@ def render_report(image: Image.Image, items, parasite: str, min_conf: float) -> 
 
     y = sep_y + int(ls * 0.3)
     if not entries:
-        d.text((pad_x, y + line_h // 2), f"Sin hallazgos con confianza ≥ {min_conf:.0f} %",
+        d.text((pad_x, y + line_h // 2), f"Sin hallazgos ({crit})",
                fill=TEXT, font=L["regular"], anchor="lm")
     for li, line in enumerate(lines):
         cy = y + li * line_h + line_h // 2

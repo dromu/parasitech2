@@ -1,0 +1,24 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+  node distance=4mm and 3mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\small,
+              minimum height=8mm, text width=#1, fill=white},
+  box/.default=36mm,
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box=50mm, fill=gray!10] (in) {Smartphone photograph\\through the eyepiece};
+\node[box=50mm, below=of in] (seg) {Automatic cropping of the\\circular eyepiece field};
+\node[box=50mm, below=of seg] (sel) {Parasite type:\\protozoa or helminth};
+\node[box, below left=6mm and -12mm of sel] (det) {\textbf{Automatic mode}\\Detector (YOLO11-s /\\Faster R-CNN) +\\species-agnostic NMS};
+\node[box, below right=6mm and -12mm of sel] (man) {\textbf{Manual mode}\\User-drawn regions\\$\rightarrow$ crop (15\% margin)\\$\rightarrow$ classifier + background};
+\node[box=78mm, below=24mm of sel] (thr) {Thresholds (detector 50\%, classifier 95\%),\\confidence levels and user review};
+\node[box=78mm, below=of thr, fill=gray!10] (out) {Full-resolution annotated image and CSV report\\for confirmation by a trained microscopist};
+\draw[arr] (in) -- (seg); \draw[arr] (seg) -- (sel);
+\draw[arr] (sel) -| (det); \draw[arr] (sel) -| (man);
+\draw[arr] (det) |- (thr); \draw[arr] (man) |- (thr);
+\draw[arr] (thr) -- (out);
+\end{tikzpicture}
+\end{document}

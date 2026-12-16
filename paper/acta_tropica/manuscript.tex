@@ -1,0 +1,671 @@
+% =============================================================================
+%  ParasiTech — manuscript for Acta Tropica (Elsevier), elsarticle template.
+%  Red marks [TO COMPLETE] / [TO VERIFY] must be resolved before submission.
+%  Check the journal's current Guide for Authors (abstract length, highlights,
+%  reference style, declarations) before submitting.
+% =============================================================================
+\documentclass[review,12pt,authoryear]{elsarticle}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{lineno}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\usepackage{rotating}
+\usepackage{microtype}
+\emergencystretch=3em
+
+\newcommand{\complete}[1]{\textcolor{red}{[TO COMPLETE: #1]}}
+\newcommand{\verify}[1]{\textcolor{red}{[TO VERIFY: #1]}}
+\newcommand{\spc}[1]{\textit{#1}}
+
+\journal{Acta Tropica}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Deep learning detection of intestinal protozoa and helminth eggs in smartphone
+photographs taken through the microscope eyepiece: model comparison, external validation
+and a web-based diagnostic support tool}
+
+\author[sidico,cempa]{Jader Alejandro Muñoz Galindez\corref{cor1}}
+\ead{email-to-complete@example.org}
+\author[cempa]{Luis Reinel Vásquez Arteaga}
+\author[sidico]{Rubiel Vargas Cañas}
+
+\cortext[cor1]{Corresponding author.}
+
+\affiliation[sidico]{organization={Sistemas Dinámicos, Instrumentación y Control (SIDICO),
+Departamento de Física, Universidad del Cauca},
+city={Popayán}, country={Colombia}}
+\affiliation[cempa]{organization={Centro de Estudios en Microbiología y Parasitología (CEMPA),
+Departamento de Medicina Interna, Universidad del Cauca},
+city={Popayán}, country={Colombia}}
+
+\begin{abstract}
+Stool microscopy remains the reference method for diagnosing intestinal parasitic
+infections, but it depends on trained microscopists, who are scarce in small and rural
+laboratories where the only available camera is often a smartphone held over the eyepiece.
+We compared four object detectors (YOLO11-s, YOLO11-m, RT-DETR-L and Faster R-CNN) and four
+image classifiers (ResNet-50, EfficientNetV2-S, ConvNeXt-T and ViT-S) for this setting. For
+seven protozoan species (674 eyepiece fields from the ParasitoBank dataset, grouped five-fold
+cross-validation), the best detectors reached a mAP@0.5 of 68.5--69.2\%. Species-agnostic
+mAP was only 3 points higher, and classifiers identified the species of correctly located
+cysts with 91--93\% accuracy, indicating that the main difficulty is separating parasites
+from faecal debris rather than recognising the species; doubling input resolution added 7
+points. For eleven helminth species, models trained on the public Chula-ParasiteEgg-11
+dataset reached a mAP@0.5 of up to 98.5\% on its official test set, but on eyepiece
+photographs from a different laboratory sensitivity fell to 48.6\% (95\% CI 37.4--59.9) for
+the best detector and to 26--35\% for the others. Larvae of \spc{Strongyloides stercoralis},
+a species absent from training, went undetected in 88--100\% of cases. Performance on public
+helminth datasets therefore does not transfer to smartphone eyepiece images without
+adaptation to this acquisition setting. The selected models were integrated into ParasiTech,
+an open-source web tool that runs without a GPU, offers automatic and manual analysis, and
+produces an annotated image and a report for confirmation by a trained microscopist.
+\end{abstract}
+
+\begin{keyword}
+Intestinal parasites \sep Protozoa \sep Helminth eggs \sep Smartphone microscopy \sep
+Deep learning \sep Diagnostic support
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+\doublespacing
+
+% -----------------------------------------------------------------------------
+\section{Introduction}
+Intestinal parasitic infections remain a public health problem in tropical and low-resource
+settings. Soil-transmitted helminths alone put more than a quarter of the world's population
+at risk \citep{jourdan2018sth}, and protozoa such as \spc{Giardia intestinalis} and
+\spc{Blastocystis} spp. are common in the same populations. Routine diagnosis relies on direct
+microscopic examination of stool, in which a microscopist identifies cysts, trophozoites, eggs
+and larvae by their morphology. The test is inexpensive but requires expertise: several
+protozoan species measure less than 20~$\mu$m, resemble one another and appear among abundant
+faecal debris, and manual reading is time-consuming and difficult to keep consistent
+\citep{mathison2020protozoa}.
+
+Deep learning has achieved high performance in detecting helminth eggs
+\citep{naing2022yolo,kumar2023yolov5,xu2024yacnet,wan2025c2bnet} and intestinal protozoa in
+stained slides digitised with slide scanners
+\citep{mathison2020protozoa,buschlen2025validation}. Most of these studies, however, use
+images acquired with dedicated cameras or scanners under controlled conditions, and are
+evaluated on held-out portions of the same dataset. In many laboratories the only available
+camera is a smartphone held over the eyepiece, which produces circular fields with variable
+illumination, focus and colour balance, and small objects relative to the field. Recent work
+has shown that egg detectors lose performance when the capture device changes or unseen
+species appear \citep{mohammed2025ood}, but this loss has barely been quantified for
+smartphone eyepiece photographs, and protozoa in this setting have rarely been evaluated.
+
+This study addresses that gap with three aims: (i) to compare current detectors and
+classifiers for seven intestinal protozoa and eleven helminth species under a single
+protocol; (ii) to measure how helminth models trained on a public dataset
+\citep{anantrasirichai2022chula} perform on smartphone eyepiece photographs from another
+laboratory \citep{munoz2025parasitobank}, including a species not seen during training; and
+(iii) to integrate the selected models into a web-based diagnostic support tool, ParasiTech,
+that can run on ordinary computers.
+
+% -----------------------------------------------------------------------------
+\section{Materials and methods}
+
+\subsection{Datasets}
+\textbf{ParasitoBank} \citep{munoz2025parasitobank} is a public dataset (CC~BY~4.0) of 779
+photographs of microscope fields from fresh stool samples processed with the serial
+coprological technique, taken through the eyepiece with a Motorola G84 smartphone. Images
+measure approximately $2100\times2100$~pixels and have bounding-box annotations in COCO format
+\citep{lin2014coco}. \complete{objective magnification and preparation (saline / Lugol's
+iodine); ethics approval reference of the original sample collection}.
+
+\textbf{Protozoa.} Seven species were retained (Table~\ref{tab:data}). ``\spc{Entamoeba}
+complex'' (10 boxes) and coccidia (44 boxes) were excluded because of their small numbers; to
+avoid leaving unannotated parasites that a model would learn as background, the whole image
+was removed (33 images). The 72 images containing helminth eggs or larvae were not used for
+training; because they contain no annotated protozoa, they served as \emph{negative fields}
+to measure false positives. The final set comprised 674 images and 1458 annotated
+structures.
+
+\textbf{Helminths.} Models were trained on Chula-ParasiteEgg-11
+\citep{anantrasirichai2022chula}, which contains eggs of eleven species annotated with
+bounding boxes (Table~\ref{tab:helm_data}). Its official split has 11\,000 training images
+(about 1000 per species; 11\,031 boxes) and 2200 test images (200 per species; 2228 boxes),
+with resolutions from $1280\times672$ to $3024\times4032$~pixels. The 72 ParasitoBank images
+with helminths were used only as an \emph{external test set}: \spc{Ascaris lumbricoides},
+\spc{Taenia} spp. and \spc{Trichuris trichiura}, present in both datasets, measured
+generalisation to eyepiece photographs from another laboratory, and \spc{Strongyloides
+stercoralis} larvae, absent from Chula-ParasiteEgg-11, were used to observe the behaviour of
+the models with an unseen species. ParasitoBank fields without helminths served as negative
+fields for this branch.
+
+\subsection{Evaluation protocol}
+\textbf{Protozoa.} Near-duplicate images were grouped with a 256-bit difference hash
+(Hamming distance $\leq 10$) so that they could not be split between training and test. Five
+folds stratified by species and grouped by hash were created. In each fold, 20\% of the
+images formed the test set, and an internal validation set (about 8\% of the total) was
+taken from the remainder to select the best checkpoint and the confidence threshold; the test
+set was never used for these decisions. Results are reported as mean $\pm$ standard
+deviation across folds.
+
+\textbf{Helminths.} The official Chula-ParasiteEgg-11 split was used, with 10\% of the
+training images held out as internal validation for the same purposes. Given the size of the
+dataset, each model was trained once. Images were downscaled once to 1024~pixels on the
+longer side together with their boxes. Wilson 95\% confidence intervals (CI) are reported for
+the small external test set.
+
+\subsection{Object detectors}
+YOLO11-s and YOLO11-m \citep{jocher2024yolo11} and RT-DETR-L \citep{zhao2024detrs} were
+trained with the Ultralytics library, and Faster R-CNN with a ResNet-50-FPN v2 backbone
+\citep{ren2015faster} with torchvision \citep{paszke2019pytorch}; all started from weights
+pre-trained on COCO. For protozoa, Ultralytics models were trained at 1280~pixels for up to
+150 epochs with early stopping (patience 40), cosine learning-rate decay, horizontal and
+vertical flips, and colour and scale jitter, without free rotation (which enlarges the boxes
+of round objects). Faster R-CNN was trained at 1333~pixels for 36 epochs with SGD (learning
+rate 0.02, momentum 0.9), warm-up and cosine decay. To measure the effect of resolution,
+YOLO11-s was also trained at 640~pixels. Because helminth eggs occupy a much larger fraction
+of the field, all helminth detectors were trained at 640~pixels: Ultralytics models for up to
+100 epochs (patience 40) and Faster R-CNN for 12 epochs (about 12\,000 iterations).
+
+\subsection{Classifiers, background class and calibration}
+Classifiers operating on image crops were trained for the manual mode of the tool. Each
+annotated box was cropped as a square with a 15\% margin per side and stored at 384~pixels.
+\emph{Random background} crops were taken from regions of the field without parasites and,
+for protozoa, \emph{hard background} crops were obtained from YOLO11-s detections (confidence
+$\geq 0.3$) that did not match any annotated parasite (IoU $<0.1$), using out-of-fold
+predictions. Each crop inherited the fold of its image.
+
+ResNet-50 \citep{he2016deep}, EfficientNetV2-S \citep{tan2021efficientnetv2}, ConvNeXt-T
+\citep{liu2022convnet} and ViT-S/16 \citep{dosovitskiy2021image}, pre-trained on ImageNet,
+were fine-tuned with the timm library \citep{wightman2019timm} on the species of each branch
+plus a random-background class. Training used 50 epochs without early stopping, AdamW
+(learning rate $2\times10^{-4}$, weight decay 0.05), cosine decay, label smoothing of 0.1,
+class-balanced sampling, and random crops, 90° rotations, flips, colour jitter and blur; the
+epoch with the best macro-F1 on internal validation was kept. Confidence was calibrated with
+temperature scaling \citep{guo2017calibration} fitted on internal validation. To study the
+background class for protozoa, ConvNeXt-T was trained in two additional variants: without a
+background class and with hard background. All variants were evaluated on the same test set,
+which included parasites, random background and hard background.
+
+\subsection{Metrics}
+Detectors were evaluated with a single pycocotools-based implementation: mAP@0.5,
+mAP@0.5:0.95, per-species AP@0.5, and \emph{species-agnostic mAP}, which treats all
+detections as one class and measures whether a parasite was found even if its species was
+wrong. Using the threshold that maximised F1 on internal validation, object-level precision,
+sensitivity and F1 (IoU $\geq 0.5$) were computed, together with image-level specificity
+(fields without any detection) and false positives per image on negative fields. For the
+unseen species, the proportion of larvae without detection and the proportion assigned to a
+known species were recorded. Inference time was measured on a CPU \complete{CPU model used
+for timing}. Classifiers were evaluated with accuracy and macro-F1 on parasite crops,
+sensitivity (parasite crops accepted) and specificity on background (background crops
+rejected) at confidence thresholds of 50\% and 95\%, and expected calibration error (ECE)
+\citep{naeini2015ece}.
+
+\subsection{The ParasiTech tool}
+ParasiTech is a web application built with Streamlit \citep{streamlit} that runs on a CPU
+(Figs.~\ref{fig:flow} and~\ref{fig:app}). After a photograph is uploaded, the circular
+eyepiece field is detected and the surrounding area is removed. The user selects the type of
+parasite (protozoa or helminth), which determines the models: YOLO11-s at 1280~pixels and
+ViT-S/16 for protozoa, and Faster R-CNN and ResNet-50 for helminths (see
+Section~\ref{sec:choice}). In \emph{automatic mode}, the detector locates and classifies
+structures, and species-agnostic non-maximum suppression (IoU 0.5) removes overlapping boxes
+with different species. In \emph{manual mode}, the user draws regions and the classifier
+identifies each one from a square crop with the same 15\% margin used in training; if
+background is the most probable class, the region is discarded and the most probable species
+is reported. The user can remove or include regions and adjust two separate thresholds,
+because detector scores and classifier probabilities are not on the same scale (defaults:
+50\% for the detector, 95\% for the classifier). Each result is labelled with a confidence
+level (high $\geq 80\%$, medium 60--80\%, low $<60\%$). The tool produces a full-resolution
+annotated image with numbered boxes, a legend with scientific names and a notice that results
+must be confirmed by a trained microscopist (Fig.~\ref{fig:output}), and a CSV report.
+The interface is in Spanish. The source code is available at
+\url{https://github.com/dromu/parasitech2} \verify{repository is public; add application URL}.
+
+% -----------------------------------------------------------------------------
+\section{Results}
+
+\subsection{Protozoa: detectors}
+YOLO11-m, YOLO11-s and RT-DETR-L reached a mAP@0.5 of 68.5--69.2\%, with differences smaller
+than the variation across folds (Table~\ref{tab:det}). Faster R-CNN performed worse on almost
+every metric and was the slowest (3.07~s per image on CPU). YOLO models produced fewer false
+positives on negative fields (0.09--0.11 per image) than RT-DETR-L (0.20) and Faster R-CNN
+(0.24). YOLO11-s offered the best trade-off: a mAP equivalent to YOLO11-m within the
+variation, the lowest fold-to-fold deviation in mAP@0.5:0.95 and 2.3 times shorter inference.
+
+\textbf{Per species and resolution.} \spc{Entamoeba coli}, \spc{Chilomastix mesnili} and
+\spc{Endolimax nana} exceeded 77\% AP@0.5 with the best models, although \spc{E.~nana} is the
+smallest species (Table~\ref{tab:species}). The most difficult were \spc{E.~hartmanni}
+(41--48\%) and \spc{Blastocystis} spp. (45--54\%), the latter despite being the most numerous.
+Reducing resolution from 1280 to 640~pixels lowered the mAP@0.5 of YOLO11-s by 7 points, with
+the largest losses for \spc{Iodamoeba bütschlii} (65.3 to 39.4\%) and \spc{E.~nana} (78.5 to
+70.9\%).
+
+\subsection{Protozoa: classifiers and background}
+On parasite crops, classifiers identified the species with 91--93\% accuracy and 89--91\%
+macro-F1 (Table~\ref{tab:cls}), without clear differences between architectures. ViT-S/16
+was the fastest on CPU (24~ms per crop). Without calibration, models with a background class
+had an ECE of 4--5\%; temperature scaling raised it to 10.8--11.7\%, whereas it lowered the
+ECE of the model without background from 8.2 to 3.8\%.
+
+Table~\ref{tab:bg} shows the trade-off between accepting parasites and rejecting background,
+using the calibrated probabilities applied by the tool. Models trained with random background
+rejected almost all random background, but only 1.5--4.5\% of hard background at a 50\%
+threshold and 11--23\% at 95\%. The model without a background class behaved similarly with
+hard background and rejected only 57\% of random background at 95\%. Training with hard
+background increased its rejection to 85\% at 95\%, at the cost of accepting only 20\% of
+parasites; no threshold separated both groups well. At the tool's default threshold (95\%),
+ViT-S/16 accepted 89.4\% of parasites, the highest sensitivity among models with a background
+class.
+
+\subsection{Helminths: Chula-ParasiteEgg-11 test set}
+On the official test set, all four detectors exceeded 92\% mAP@0.5 and 98.6\%
+species-agnostic mAP (Table~\ref{tab:helm_chula}). Faster R-CNN obtained the best mAP@0.5
+(98.5\%), mAP@0.5:0.95 (89.9\%) and F1 (94.1\%). The gap between species-agnostic and
+species mAP was 0.2 points for Faster R-CNN but 3--6 points for the Ultralytics models, which
+confused species more often. On ParasitoBank negative fields, YOLO11-s was the most specific
+(93.1\%; 0.07 false positives per image) and RT-DETR-L the least (73.3\%; 0.29). YOLO11-s was
+the fastest (0.04~s per image) and Faster R-CNN the slowest (0.98~s).
+
+\subsection{Helminths: external test and unseen species}
+Performance dropped sharply on ParasitoBank eyepiece photographs (Table~\ref{tab:helm_ext}).
+Overall sensitivity at the threshold chosen on internal validation was 48.6\% (35 of 72 eggs;
+95\% CI 37.4--59.9) for Faster R-CNN and 26--35\% for the other detectors. \spc{A.~lumbricoides},
+with 57 eggs, dominated the evaluation: Faster R-CNN detected 56.1\% (95\% CI 43.3--68.2),
+compared with 24.6--35.1\% for the others. \spc{T.~trichiura} was the most affected species
+(10--20\% sensitivity; AP@0.5 of 2.7--15.8\%), and results for \spc{Taenia}, with only five
+eggs, were variable. RT-DETR-L obtained the highest external mAP@0.5 (43.4\%), driven by
+\spc{Taenia}, but lower sensitivity than Faster R-CNN at its operating threshold.
+
+Of the 17 \spc{S.~stercoralis} larvae, the Ultralytics models detected none, and Faster R-CNN
+and RT-DETR-L missed 15 (88.2\%; 95\% CI 65.7--96.7) and assigned the remaining two to a
+known species, with mean confidence of 91\% and 80\%, respectively.
+
+\subsection{Helminths: classifiers}
+On Chula-ParasiteEgg-11 crops, classifiers reached 93.6--96.5\% accuracy and 95.0--97.0\%
+macro-F1, with EfficientNetV2-S first (Table~\ref{tab:helm_cls}). At a 95\% threshold they
+accepted 94--98\% of eggs and rejected 99.9--100\% of random background, and temperature
+scaling reduced ECE from 8--9\% to 2--3\%. On external ParasitoBank crops, however, accuracy
+fell to 48.6--59.7\%; ResNet-50 performed best (59.7\%; 95\% CI 48.2--70.3). \spc{S.
+stercoralis} larvae were classified as background in 88--94\% of cases, and only
+EfficientNetV2-S accepted any (11.8\%) as a known species at 95\%.
+
+\subsection{Tool}
+On a server without a GPU (4 virtual cores, Intel Xeon 2.3~GHz), the first analysis of a
+session took about 9~s because models are loaded; subsequent analyses took about 0.4~s for
+protozoa and 1.5--2.2~s for helminths, plus eyepiece cropping and output rendering.
+Fig.~\ref{fig:output} shows two output images.
+
+% -----------------------------------------------------------------------------
+\section{Discussion}
+
+\textbf{For protozoa, the difficulty lies in separating parasites from debris.} Three findings
+point in the same direction. Species-agnostic mAP exceeded species mAP by only 2--3 points
+for the best detectors, so located parasites were almost always assigned the correct species;
+classifiers identified the species with over 90\% accuracy; and the detectors' false
+detections were very hard to reject even for a dedicated classifier. A two-stage scheme with a
+species classifier therefore has little room for improvement over the detector alone, and
+efforts should target the parasite--debris distinction, for example through preparation
+techniques that reduce debris \citep{joao2023vetpet}. This is consistent with routine
+microscopy, where yeasts, fat droplets, pollen and plant cells are classic mimics of cysts.
+
+\textbf{Random background does not represent real background.} Random background crops were
+easy to reject but did not resemble detector errors. Training with hard background lowered
+the classifier's confidence on both hard background and parasites instead of separating them.
+One possible explanation, consistent with experience during annotation, is that some of these
+detections are unannotated parasites, which would also lower the measured precision of the
+detectors. Confirming this requires expert review of those detections; a review tool is
+provided with the code.
+
+\textbf{Resolution matters for protozoa.} \spc{E.~hartmanni} is distinguished from other
+amoebae mainly by size, information that is partly lost on downscaling, and \spc{Blastocystis}
+has highly variable morphology. The 7-point gain from 640 to 1280~pixels, larger for small or
+scarce species, indicates that eyepiece photographs should be processed at the highest
+feasible resolution; tiled inference \citep{akyon2022sahi} is a natural extension.
+
+\textbf{Performance on Chula-ParasiteEgg-11 does not transfer to eyepiece photographs.}
+Helminth detectors reached values close to those published for this dataset
+\citep{xu2024yacnet,wan2025c2bnet}, but lost 52--69 points of mAP@0.5 on eyepiece
+photographs. This loss is consistent with that reported when the capture device changes for
+Kato-Katz smears \citep{mohammed2025ood}, compounded here by the circular field, smartphone
+illumination and colour processing, the relative scale of eggs and the preparation technique.
+The classifier, which receives crops centred on the egg, also fell to 49--60\% accuracy,
+indicating that the problem is one of appearance and not only of localisation. Faster R-CNN
+was the most robust detector in sensitivity, and its lower species confusion on Chula
+suggests that the two-stage architecture learns representations less tied to the source
+domain, although with 72 external eggs the confidence intervals of the models overlap.
+Results for \spc{Taenia} (5 eggs) and \spc{T.~trichiura} (10) are only indicative. In practice,
+these models should not be used for helminth screening on eyepiece photographs without
+retraining on images from this setting, and the tool warns users accordingly.
+
+\textbf{Unseen species.} Faced with \spc{S.~stercoralis}, models tended to ignore the larva
+(88--100\% without detection) rather than assign it a known species. For a support system this
+is the less harmful error, but it remains a clinically relevant false negative. The fact that
+classifiers frequently assigned larvae to background suggests using that output, together
+with confidence, to flag ``unrecognised structure'' instead of discarding it.
+
+\textbf{Calibration depends on the composition of the validation set.} For helminths, where
+internal validation had the same composition as the test set, temperature scaling reduced ECE
+from 8--9\% to 2--3\%. For protozoa it worsened calibration in models with a background class,
+because validation contained parasites and random background while the test set also
+included hard background, on which models are confidently wrong. Confidence values for
+protozoa in the tool should therefore be read as relative scores rather than probabilities,
+and the high/medium/low levels as guidance for review.
+
+\textbf{Model choice for the tool.}\label{sec:choice} For protozoa, YOLO11-s at 1280~pixels
+was selected for its balance of mAP, stability across folds, few false positives on negative
+fields and CPU time (0.25~s per image), and ViT-S/16 as classifier for its higher sensitivity
+at the 95\% threshold and its speed. The fold-0 models were used, whose performance was close
+to the mean (classifier macro-F1 of 90.7 vs. 90.3\%). For helminths, generalisation to
+eyepiece photographs was prioritised over speed: Faster R-CNN had the highest external
+sensitivity and the best results on Chula, and ResNet-50 the highest external accuracy without
+accepting larvae of the unseen species.
+
+\textbf{Limitations.} Protozoa results come from a single dataset and laboratory without
+external validation. Each helminth model was trained once, the external test set is small,
+and only three of the eleven training species are represented in it. Differences within the
+fold-to-fold variation or with overlapping confidence intervals should not be interpreted as
+significant. Evaluation was at the object and field level, not at the level of the clinical
+sample, and did not include a comparison with expert microscopists. Some species had few
+examples (\spc{I.~bütschlii}, 56 boxes), which widens the uncertainty of their results.
+ParasiTech is a support tool, and its results must be confirmed by a trained microscopist.
+
+% -----------------------------------------------------------------------------
+\section{Conclusions}
+Current detectors located and identified seven intestinal protozoa in smartphone eyepiece
+photographs with a mAP@0.5 close to 69\%, with YOLO11-s as the most balanced option for CPU
+use; the main difficulty is separating parasites from debris, not recognising the species,
+and input resolution is decisive. Helminth models trained on a public dataset exceeded 92\%
+mAP@0.5 on its test set but detected at most 49\% of eggs in eyepiece photographs from another
+laboratory, and largely ignored an unseen species. Models trained on public datasets should
+therefore be validated in the acquisition setting where they will be used before being
+applied in practice. Future work includes adaptation to eyepiece images with local helminth
+data, expert review of unannotated detections, multi-laboratory validation, sample-level
+evaluation against expert microscopists and explicit flagging of unrecognised structures.
+
+% -----------------------------------------------------------------------------
+\section*{CRediT authorship contribution statement}
+\complete{adjust to actual roles}.
+\textbf{Jader Alejandro Muñoz Galindez:} Conceptualization, Methodology, Software, Data
+curation, Formal analysis, Investigation, Visualization, Writing -- original draft.
+\textbf{Luis Reinel Vásquez Arteaga:} Conceptualization, Validation, Resources, Writing --
+review \& editing.
+\textbf{Rubiel Vargas Cañas:} Conceptualization, Methodology, Supervision, Funding
+acquisition, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal
+relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This work was funded by the project ``Implementación del Proyecto Jóvenes Investigadores e
+Innovadores en el Departamento del Cauca'', BPIN 2020000100043.
+
+\section*{Ethics statement}
+This study used only publicly available, de-identified image datasets
+\citep{munoz2025parasitobank,anantrasirichai2022chula}; no new samples were collected.
+\complete{ethics committee reference for the original ParasitoBank collection, if applicable}.
+
+\section*{Data availability}
+ParasitoBank \citep{munoz2025parasitobank} and Chula-ParasiteEgg-11
+\citep{anantrasirichai2022chula} are publicly available. Training and evaluation code and the
+ParasiTech application are available at \url{https://github.com/dromu/parasitech2}; trained
+model weights are available from the authors on request \verify{or give the Hugging Face URL
+if public}.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+During the preparation of this work the authors used Claude (Anthropic) in order to assist
+with software development, drafting and translation of the manuscript. After using this
+tool, the authors reviewed and edited the content as needed and take full responsibility for
+the content of the published article. \verify{wording and placement required by the journal}
+
+\section*{Acknowledgements}
+The authors thank the creators of Chula-ParasiteEgg-11 for making the dataset available.
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+% =============================================================================
+%  Tables and figure captions (Elsevier: tables editable, figures as separate files)
+% =============================================================================
+\clearpage
+\nolinenumbers
+\singlespacing
+
+\begin{table}[p]
+\centering
+\caption{Protozoa branch of ParasitoBank after class exclusion.}
+\label{tab:data}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lr}
+\toprule
+Species & Annotated structures \\
+\midrule
+\spc{Blastocystis} spp.     & 395 \\
+\spc{Chilomastix mesnili}   & 193 \\
+\spc{Endolimax nana}        & 325 \\
+\spc{Entamoeba coli}        & 145 \\
+\spc{Entamoeba hartmanni}   & 135 \\
+\spc{Giardia intestinalis}  & 209 \\
+\spc{Iodamoeba bütschlii}   &  56 \\
+\midrule
+Total (674 images)         & 1458 \\
+Negative fields (helminths only) & 72 images \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[p]
+\centering
+\caption{Helminth branch: boxes per species in Chula-ParasiteEgg-11 (official training and
+test sets) and in the external test set from ParasitoBank.}
+\label{tab:helm_data}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Species & Training & Test & ParasitoBank (external) \\
+\midrule
+\spc{Ascaris lumbricoides}       & 1009 & 207 & 57 \\
+\spc{Capillaria philippinensis}  & 1000 & 203 & -- \\
+\spc{Enterobius vermicularis}    & 1000 & 200 & -- \\
+\spc{Fasciolopsis buski}         & 1000 & 199 & -- \\
+Hookworms (Ancylostomatidae)    & 1010 & 204 & -- \\
+\spc{Hymenolepis diminuta}       & 1000 & 200 & -- \\
+\spc{Hymenolepis nana}           & 1001 & 202 & -- \\
+\spc{Opisthorchis viverrini}     & 1000 & 200 & -- \\
+\spc{Paragonimus} spp.           & 1000 & 209 & -- \\
+\spc{Taenia} spp.                & 1011 & 204 & 5 \\
+\spc{Trichuris trichiura}        & 1000 & 200 & 10 \\
+\midrule
+Total                           & 11\,031 & 2228 & 72 \\
+\spc{S. stercoralis} larvae (unseen) & -- & -- & 17 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{sidewaystable}[p]
+\centering
+\caption{Protozoa detectors (mean $\pm$ SD over five folds, \%). Neg.: fields with helminths
+and no protozoa. FP/img: false positives per image.}
+\label{tab:det}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Model & mAP@0.5 & mAP@.5:.95 & Agnostic mAP & Precision & Sensitivity & F1 &
+Spec. neg. & FP/img neg. & s/img CPU \\
+\midrule
+YOLO11-m (1280)      & 69.2 $\pm$ 4.0 & 44.4 $\pm$ 3.3 & 72.2 $\pm$ 4.1 & 69.3 $\pm$ 6.3 & 63.6 $\pm$ 4.3 & 66.1 $\pm$ 3.2 & 91.4 $\pm$ 5.8 & 0.089 & 0.57 \\
+YOLO11-s (1280)      & 68.7 $\pm$ 2.5 & 42.7 $\pm$ 0.9 & 71.7 $\pm$ 2.2 & 62.4 $\pm$ 2.8 & 67.3 $\pm$ 3.2 & 64.6 $\pm$ 1.2 & 90.6 $\pm$ 6.6 & 0.106 & 0.25 \\
+RT-DETR-L (1280)     & 68.5 $\pm$ 3.3 & 39.9 $\pm$ 2.2 & 70.1 $\pm$ 3.1 & 65.6 $\pm$ 5.5 & 65.3 $\pm$ 5.9 & 65.2 $\pm$ 3.6 & 82.5 $\pm$ 2.9 & 0.197 & 0.89 \\
+Faster R-CNN (1333)  & 65.1 $\pm$ 4.0 & 37.8 $\pm$ 4.2 & 64.3 $\pm$ 8.1 & 60.4 $\pm$ 9.2 & 63.2 $\pm$ 5.3 & 61.6 $\pm$ 6.6 & 78.6 $\pm$ 6.1 & 0.244 & 3.07 \\
+\midrule
+YOLO11-s (640)       & 61.7 $\pm$ 4.3 & 37.8 $\pm$ 2.9 & 66.5 $\pm$ 2.3 & 63.0 $\pm$ 2.7 & 61.9 $\pm$ 7.0 & 62.2 $\pm$ 3.5 & 86.4 $\pm$ 1.2 & 0.150 & 0.07 \\
+\bottomrule
+\end{tabular}}
+\end{sidewaystable}
+
+\begin{table}[p]
+\centering
+\caption{Protozoa: AP@0.5 per species (\%, mean over five folds). Input size in pixels.}
+\label{tab:species}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Species & \multicolumn{2}{c}{YOLO11-s} & YOLO11-m & RT-DETR-L & Faster R-CNN \\
+        & 1280 & 640 & 1280 & 1280 & 1333 \\
+\midrule
+\spc{Blastocystis} spp.  & 53.5 & 49.2 & 53.4 & 54.1 & 44.8 \\
+\spc{C. mesnili}         & 79.7 & 77.7 & 83.4 & 84.8 & 76.1 \\
+\spc{E. nana}            & 78.5 & 70.9 & 77.2 & 76.3 & 73.6 \\
+\spc{E. coli}            & 88.7 & 82.3 & 88.1 & 87.0 & 86.7 \\
+\spc{E. hartmanni}       & 41.4 & 41.0 & 45.2 & 48.1 & 42.2 \\
+\spc{G. intestinalis}    & 74.0 & 71.6 & 74.4 & 76.5 & 71.2 \\
+\spc{I. bütschlii}       & 65.3 & 39.4 & 62.4 & 52.9 & 61.3 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[p]
+\centering
+\caption{Protozoa classifiers: species identification on parasite crops (\%, mean $\pm$ SD
+over five folds). ECE over the whole test set, uncalibrated and with temperature scaling.}
+\label{tab:cls}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & Accuracy & Macro-F1 & ECE & ECE cal. & ms/crop \\
+\midrule
+ConvNeXt-T, no background   & 93.0 $\pm$ 1.4 & 91.1 $\pm$ 1.7 & 8.2 & 3.8 & 29 \\
+EfficientNetV2-S            & 92.2 $\pm$ 1.2 & 90.7 $\pm$ 2.3 & 4.1 & 10.8 & 67 \\
+ViT-S/16                    & 91.9 $\pm$ 1.5 & 90.3 $\pm$ 2.1 & 4.9 & 11.7 & 24 \\
+ConvNeXt-T                  & 91.8 $\pm$ 2.2 & 89.3 $\pm$ 2.8 & 4.5 & 11.3 & 31 \\
+ConvNeXt-T, hard background & 88.3 $\pm$ 3.7 & 89.2 $\pm$ 3.1 & 5.1 & 5.3 & 30 \\
+ResNet-50                   & 90.9 $\pm$ 1.6 & 88.9 $\pm$ 2.1 & 4.2 & 11.2 & 33 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[p]
+\centering
+\caption{Protozoa classifiers: sensitivity on parasites and specificity on random and hard
+background by confidence threshold (\%, mean over five folds, calibrated probabilities).}
+\label{tab:bg}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Threshold 50\%} & \multicolumn{3}{c}{Threshold 95\%} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Sens. & Random & Hard & Sens. & Random & Hard \\
+\midrule
+ConvNeXt-T, no background   & 99.2 &  6.8 &  1.8 & 80.9 &  57.0 & 22.5 \\
+EfficientNetV2-S            & 97.5 & 99.3 &  3.4 & 82.7 & 100.0 & 22.5 \\
+ViT-S/16                    & 98.9 & 99.3 &  1.5 & 89.4 &  99.8 & 11.2 \\
+ConvNeXt-T                  & 99.3 & 99.2 &  2.3 & 87.8 &  99.7 & 19.1 \\
+ResNet-50                   & 97.8 & 98.9 &  4.5 & 85.5 &  99.8 & 19.7 \\
+ConvNeXt-T, hard background & 91.8 & 99.7 & 16.5 & 20.3 & 100.0 & 85.2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{sidewaystable}[p]
+\centering
+\caption{Helminth detectors on the official Chula-ParasiteEgg-11 test set (2200 images, \%).
+Neg.: ParasitoBank fields without helminths. Trained at 640 pixels, single run.}
+\label{tab:helm_chula}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Model & mAP@0.5 & mAP@.5:.95 & Agnostic mAP & Precision & Sensitivity & F1 &
+Spec. neg. & FP/img neg. & s/img CPU \\
+\midrule
+Faster R-CNN & \textbf{98.5} & \textbf{89.9} & 98.7 & \textbf{94.4} & \textbf{93.9} & \textbf{94.1} & 89.0 & 0.117 & 0.983 \\
+RT-DETR-L    & 95.6 & 86.6 & 98.6 & 88.2 & 91.9 & 90.0 & 73.3 & 0.290 & 0.211 \\
+YOLO11-m     & 93.0 & 87.4 & \textbf{98.9} & 92.7 & 91.6 & 92.2 & 84.2 & 0.165 & 0.087 \\
+YOLO11-s     & 92.7 & 86.5 & 98.8 & 94.3 & 88.9 & 91.5 & \textbf{93.1} & \textbf{0.071} & \textbf{0.037} \\
+\bottomrule
+\end{tabular}}
+
+\vspace{1.2cm}
+\caption{Helminth detectors on the external test set of smartphone eyepiece photographs from
+ParasitoBank (72 eggs: 57 \spc{A.~lumbricoides}, 5 \spc{Taenia}, 10 \spc{T.~trichiura}) and on 17
+larvae of \spc{S.~stercoralis}, an unseen species (\%). Sens.: object-level sensitivity at the
+internal-validation threshold, with Wilson 95\% CI. Conf.: mean confidence of larvae assigned
+to another species.}
+\label{tab:helm_ext}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccccccc}
+\toprule
+& \multicolumn{3}{c}{Overall} & \multicolumn{3}{c}{AP@0.5} & \multicolumn{3}{c}{Sensitivity} & \multicolumn{3}{c}{\spc{S. stercoralis} (unseen)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Model & mAP@0.5 & Sens. [95\% CI] & F1 & \spc{Ascaris} & \spc{Taenia} & \spc{Trichuris} &
+\spc{Ascaris} & \spc{Taenia} & \spc{Trichuris} & Missed & Other sp. & Conf. \\
+\midrule
+Faster R-CNN & 29.6 & \textbf{48.6} [37.4--59.9] & \textbf{52.6} & \textbf{63.1} & 20.3 & 5.4 & \textbf{56.1} & 40.0 & 10.0 & 88.2 & 11.8 & 91.3 \\
+RT-DETR-L    & \textbf{43.4} & 34.7 [24.8--46.2] & 44.6 & 39.0 & \textbf{75.4} & 15.7 & 35.1 & 60.0 & 20.0 & 88.2 & 11.8 & 80.4 \\
+YOLO11-m     & 31.8 & 29.2 [19.9--40.5] & 41.2 & 32.4 & 60.4 & 2.7  & 29.8 & 60.0 & 10.0 & 100 & 0 & -- \\
+YOLO11-s     & 34.8 & 26.4 [17.6--37.6] & 36.5 & 33.1 & 55.4 & 15.8 & 24.6 & 60.0 & 20.0 & 100 & 0 & -- \\
+\bottomrule
+\end{tabular}}
+\end{sidewaystable}
+
+\begin{sidewaystable}[p]
+\centering
+\caption{Helminth classifiers (11 species + background, \%). Chula: official test set.
+Sens.@95: egg crops accepted at a 95\% threshold; Corr.@95: accepted with the correct species;
+Spec.@95: random background rejected; ECE uncalibrated $\rightarrow$ calibrated. External: crops
+of the 72 ParasitoBank eggs. \spc{S.~stercoralis}: 17 larvae.}
+\label{tab:helm_cls}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccccc}
+\toprule
+& \multicolumn{7}{c}{Chula-ParasiteEgg-11 (test)} & \multicolumn{2}{c}{External (ParasitoBank)} & \multicolumn{2}{c}{\spc{S. stercoralis}} \\
+\cmidrule(lr){2-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Model & Accuracy & Macro-F1 & Sens.@95 & Corr.@95 & Spec.@95 & ECE & ms &
+Accuracy [95\% CI] & Sens.@95 & As background & Accepted@95 \\
+\midrule
+EfficientNetV2-S & \textbf{96.5} & \textbf{97.0} & \textbf{97.8} & \textbf{95.9} & 99.9 & 8.6 $\rightarrow$ 1.7 & 58 & 48.6 [37.4--59.9] & 55.6 & 88.2 & 11.8 \\
+ConvNeXt-T       & 95.1 & 96.3 & 95.3 & 94.0 & 100 & 8.3 $\rightarrow$ 2.1 & 31 & 55.6 [44.1--66.5] & 56.9 & \textbf{94.1} & \textbf{0} \\
+ResNet-50        & 95.4 & 96.0 & 96.2 & 94.1 & 100 & 8.7 $\rightarrow$ 2.0 & \textbf{27} & \textbf{59.7} [48.2--70.3] & \textbf{61.1} & \textbf{94.1} & \textbf{0} \\
+ViT-S/16         & 93.6 & 95.0 & 94.4 & 92.1 & 100 & 8.0 $\rightarrow$ 2.9 & \textbf{27} & 54.2 [42.7--65.2] & 56.9 & 88.2 & \textbf{0} \\
+\bottomrule
+\end{tabular}}
+\end{sidewaystable}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.8\linewidth]{fig1_workflow.pdf}
+\caption{Analysis workflow of ParasiTech. Models depend on the parasite type: YOLO11-s and
+ViT-S/16 for protozoa; Faster R-CNN and ResNet-50 for helminths.}
+\label{fig:flow}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{fig2_interface.png}
+\caption{ParasiTech interface (in Spanish) in automatic mode on a field with
+\spc{Giardia intestinalis} cysts: analysis options, result card with confidence level, output
+image and report summary.}
+\label{fig:app}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{fig3_outputs.jpg}
+\caption{ParasiTech output images in automatic mode, with numbered boxes, a watermark and a
+bottom band showing species, confidence and the expert-confirmation notice. (a) Four
+\spc{G.~intestinalis} cysts (YOLO11-s; confidence 66--89\%). (b) Two \spc{T.~trichiura} eggs
+(Faster R-CNN; 98 and 99.8\%).}
+\label{fig:output}
+\end{figure}
+
+\end{document}

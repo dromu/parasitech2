@@ -1,0 +1,39 @@
+[Date]
+
+Editor-in-Chief
+Acta Tropica
+
+Dear Editor,
+
+We submit the manuscript "Deep learning detection of intestinal protozoa and helminth
+eggs in smartphone photographs taken through the microscope eyepiece: model comparison,
+external validation and a web-based diagnostic support tool" for consideration as a
+Research Article in Acta Tropica. We choose the subscription (non-open access)
+publication option.
+
+In many small and rural laboratories in endemic areas, the only camera available for stool
+microscopy is a smartphone held over the eyepiece. We compared current object detectors and
+image classifiers for seven intestinal protozoa and eleven helminth species in this
+setting. Our main findings are:
+
+1. For protozoa, the main difficulty is separating cysts from faecal debris, not
+   identifying the species, and image resolution is decisive.
+2. Helminth models that reach 98.5% mAP@0.5 on a public dataset detect at most 49% of eggs
+   in eyepiece photographs from another laboratory, and mostly ignore an unseen species
+   (Strongyloides stercoralis larvae). Models trained on public datasets should therefore
+   be validated in the setting where they will be used.
+3. We release ParasiTech, an open-source web tool that runs the selected models without a
+   GPU and produces an annotated report for confirmation by a trained microscopist.
+
+We believe these results are of direct interest to the readers of Acta Tropica working on
+the diagnosis and control of intestinal parasitic infections in tropical settings.
+
+This manuscript is original, has not been published and is not under consideration
+elsewhere. All authors have approved the manuscript and agree with its submission. The
+authors declare no competing interests.
+
+Sincerely,
+
+Jader Alejandro Muñoz Galindez, on behalf of all authors
+Universidad del Cauca, Popayán, Colombia
+[e-mail]

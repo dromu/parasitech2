@@ -1,0 +1,7 @@
+Highlights
+
+- Protozoa and helminths were detected in smartphone photographs of the eyepiece.
+- For protozoa, separating cysts from faecal debris was harder than naming the species.
+- Doubling image resolution improved protozoa detection by 7 mAP points.
+- Helminth models near-perfect on a public dataset found under half of eyepiece eggs.
+- An open-source web tool runs the selected models on ordinary computers without a GPU.

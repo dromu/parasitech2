@@ -1,0 +1,251 @@
+\begin{thebibliography}{25}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\href}[2]{#2}
+\providecommand{\path}[1]{#1}
+\providecommand{\DOIprefix}{doi:}
+\providecommand{\ArXivprefix}{arXiv:}
+\providecommand{\URLprefix}{URL: }
+\providecommand{\Pubmedprefix}{pmid:}
+\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}
+\providecommand{\Pubmed}[1]{\href{pmid:#1}{\path{#1}}}
+\providecommand{\bibinfo}[2]{#2}
+\ifx\xfnm\relax \def\xfnm[#1]{\unskip,\space#1}\fi
+%Type = Inproceedings
+\bibitem[{Akyon et~al.(2022)Akyon, Altinuc and Temizel}]{akyon2022sahi}
+\bibinfo{author}{Akyon, F.C.}, \bibinfo{author}{Altinuc, S.O.},
+  \bibinfo{author}{Temizel, A.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Slicing aided hyper inference and fine-tuning for
+  small object detection}, in: \bibinfo{booktitle}{Proc. IEEE Int. Conf. Image
+  Process. (ICIP)}, pp. \bibinfo{pages}{966--970}.
+%Type = Inproceedings
+\bibitem[{Anantrasirichai et~al.(2022)Anantrasirichai, Chalidabhongse,
+  Palasuwan, Naruenatthanaset, Kobchaisawat, Nunthanasup, Boonpeng, Ma and
+  Achim}]{anantrasirichai2022chula}
+\bibinfo{author}{Anantrasirichai, N.}, \bibinfo{author}{Chalidabhongse, T.H.},
+  \bibinfo{author}{Palasuwan, D.}, \bibinfo{author}{Naruenatthanaset, K.},
+  \bibinfo{author}{Kobchaisawat, T.}, \bibinfo{author}{Nunthanasup, N.},
+  \bibinfo{author}{Boonpeng, K.}, \bibinfo{author}{Ma, X.},
+  \bibinfo{author}{Achim, A.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{{ICIP} 2022 challenge on parasitic egg detection and
+  classification in microscopic images: Dataset, methods and results}, in:
+  \bibinfo{booktitle}{Proc. IEEE Int. Conf. Image Process. (ICIP)}, pp.
+  \bibinfo{pages}{4306--4310}.
+%Type = Article
+\bibitem[{B{\"u}schlen et~al.(2025)B{\"u}schlen, Rotzer, Sidler, Nguyen and
+  Oberli}]{buschlen2025validation}
+\bibinfo{author}{B{\"u}schlen, C.}, \bibinfo{author}{Rotzer, D.},
+  \bibinfo{author}{Sidler, N.}, \bibinfo{author}{Nguyen, H.T.T.},
+  \bibinfo{author}{Oberli, A.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Validation of digital slide scanning and a
+  convolutional neural network for the detection of intestinal parasites in
+  human stool samples}.
+\newblock \bibinfo{journal}{Diagnostics} \bibinfo{volume}{15},
+  \bibinfo{pages}{2974}.
+\newblock \DOIprefix\doi{10.3390/diagnostics15232974}.
+%Type = Inproceedings
+\bibitem[{Dosovitskiy et~al.(2021)Dosovitskiy, Beyer, Kolesnikov, Weissenborn,
+  Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit and
+  Houlsby}]{dosovitskiy2021image}
+\bibinfo{author}{Dosovitskiy, A.}, \bibinfo{author}{Beyer, L.},
+  \bibinfo{author}{Kolesnikov, A.}, \bibinfo{author}{Weissenborn, D.},
+  \bibinfo{author}{Zhai, X.}, \bibinfo{author}{Unterthiner, T.},
+  \bibinfo{author}{Dehghani, M.}, \bibinfo{author}{Minderer, M.},
+  \bibinfo{author}{Heigold, G.}, \bibinfo{author}{Gelly, S.},
+  \bibinfo{author}{Uszkoreit, J.}, \bibinfo{author}{Houlsby, N.},
+  \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{An image is worth 16x16 words: Transformers for image
+  recognition at scale}, in: \bibinfo{booktitle}{Proc. Int. Conf. Learn.
+  Represent. (ICLR)}.
+%Type = Inproceedings
+\bibitem[{Guo et~al.(2017)Guo, Pleiss, Sun and Weinberger}]{guo2017calibration}
+\bibinfo{author}{Guo, C.}, \bibinfo{author}{Pleiss, G.}, \bibinfo{author}{Sun,
+  Y.}, \bibinfo{author}{Weinberger, K.Q.}, \bibinfo{year}{2017}.
+\newblock \bibinfo{title}{On calibration of modern neural networks}, in:
+  \bibinfo{booktitle}{Proc. Int. Conf. Mach. Learn. (ICML)}, pp.
+  \bibinfo{pages}{1321--1330}.
+%Type = Inproceedings
+\bibitem[{He et~al.(2016)He, Zhang, Ren and Sun}]{he2016deep}
+\bibinfo{author}{He, K.}, \bibinfo{author}{Zhang, X.}, \bibinfo{author}{Ren,
+  S.}, \bibinfo{author}{Sun, J.}, \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Deep residual learning for image recognition}, in:
+  \bibinfo{booktitle}{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)},
+  pp. \bibinfo{pages}{770--778}.
+%Type = Article
+\bibitem[{Jo{\~a}o et~al.(2023)Jo{\~a}o, Proen{\c{c}}a, Loiola
+  et~al.}]{joao2023vetpet}
+\bibinfo{author}{Jo{\~a}o, L.M.}, \bibinfo{author}{Proen{\c{c}}a, L.R.},
+  \bibinfo{author}{Loiola, S.H.N.}, et~al., \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Toward automating the diagnosis of gastrointestinal
+  parasites in cats and dogs}.
+\newblock \bibinfo{journal}{Computers in Biology and Medicine}
+  \bibinfo{volume}{163}, \bibinfo{pages}{107203}.
+\newblock \DOIprefix\doi{10.1016/j.compbiomed.2023.107203}.
+%Type = Misc
+\bibitem[{Jocher and Qiu(2024)}]{jocher2024yolo11}
+\bibinfo{author}{Jocher, G.}, \bibinfo{author}{Qiu, J.}, \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{Ultralytics {YOLO11}}.
+\newblock
+  \bibinfo{howpublished}{\url{https://github.com/ultralytics/ultralytics}}.
+%Type = Article
+\bibitem[{Jourdan et~al.(2018)Jourdan, Lamberton, Fenwick and
+  Addiss}]{jourdan2018sth}
+\bibinfo{author}{Jourdan, P.M.}, \bibinfo{author}{Lamberton, P.H.L.},
+  \bibinfo{author}{Fenwick, A.}, \bibinfo{author}{Addiss, D.G.},
+  \bibinfo{year}{2018}.
+\newblock \bibinfo{title}{Soil-transmitted helminth infections}.
+\newblock \bibinfo{journal}{The Lancet} \bibinfo{volume}{391},
+  \bibinfo{pages}{252--265}.
+\newblock \DOIprefix\doi{10.1016/S0140-6736(17)31930-X}.
+%Type = Article
+\bibitem[{Kumar et~al.(2023)Kumar, Arif, Ahamad, Chaudhary, Khan and
+  Ali}]{kumar2023yolov5}
+\bibinfo{author}{Kumar, S.}, \bibinfo{author}{Arif, T.},
+  \bibinfo{author}{Ahamad, G.}, \bibinfo{author}{Chaudhary, A.A.},
+  \bibinfo{author}{Khan, S.}, \bibinfo{author}{Ali, M.A.M.},
+  \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{An efficient and effective framework for intestinal
+  parasite egg detection using {YOLOv5}}.
+\newblock \bibinfo{journal}{Diagnostics} \bibinfo{volume}{13},
+  \bibinfo{pages}{2978}.
+\newblock \DOIprefix\doi{10.3390/diagnostics13182978}.
+%Type = Inproceedings
+\bibitem[{Lin et~al.(2014)Lin, Maire, Belongie, Hays, Perona, Ramanan,
+  Doll{\'a}r and Zitnick}]{lin2014coco}
+\bibinfo{author}{Lin, T.Y.}, \bibinfo{author}{Maire, M.},
+  \bibinfo{author}{Belongie, S.}, \bibinfo{author}{Hays, J.},
+  \bibinfo{author}{Perona, P.}, \bibinfo{author}{Ramanan, D.},
+  \bibinfo{author}{Doll{\'a}r, P.}, \bibinfo{author}{Zitnick, C.L.},
+  \bibinfo{year}{2014}.
+\newblock \bibinfo{title}{Microsoft {COCO}: Common objects in context}, in:
+  \bibinfo{booktitle}{Proc. Eur. Conf. Comput. Vis. (ECCV)}, pp.
+  \bibinfo{pages}{740--755}.
+%Type = Inproceedings
+\bibitem[{Liu et~al.(2022)Liu, Mao, Wu, Feichtenhofer, Darrell and
+  Xie}]{liu2022convnet}
+\bibinfo{author}{Liu, Z.}, \bibinfo{author}{Mao, H.}, \bibinfo{author}{Wu,
+  C.Y.}, \bibinfo{author}{Feichtenhofer, C.}, \bibinfo{author}{Darrell, T.},
+  \bibinfo{author}{Xie, S.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{A {ConvNet} for the 2020s}, in:
+  \bibinfo{booktitle}{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+  (CVPR)}, pp. \bibinfo{pages}{11976--11986}.
+%Type = Article
+\bibitem[{Mathison et~al.(2020)Mathison, Kohan, Walker, Smith, Ardon and
+  Couturier}]{mathison2020protozoa}
+\bibinfo{author}{Mathison, B.A.}, \bibinfo{author}{Kohan, J.L.},
+  \bibinfo{author}{Walker, J.F.}, \bibinfo{author}{Smith, R.B.},
+  \bibinfo{author}{Ardon, O.}, \bibinfo{author}{Couturier, M.R.},
+  \bibinfo{year}{2020}.
+\newblock \bibinfo{title}{Detection of intestinal protozoa in trichrome-stained
+  stool specimens by use of a deep convolutional neural network}.
+\newblock \bibinfo{journal}{Journal of Clinical Microbiology}
+  \bibinfo{volume}{58}, \bibinfo{pages}{e02053--19}.
+\newblock \DOIprefix\doi{10.1128/JCM.02053-19}.
+%Type = Article
+\bibitem[{Mohammed et~al.(2025)Mohammed, Anzaku, Ward, Levecke, Krishnamoorthy,
+  De~Neve and Van~Hoecke}]{mohammed2025ood}
+\bibinfo{author}{Mohammed, M.A.}, \bibinfo{author}{Anzaku, E.T.},
+  \bibinfo{author}{Ward, P.K.}, \bibinfo{author}{Levecke, B.},
+  \bibinfo{author}{Krishnamoorthy, J.}, \bibinfo{author}{De~Neve, W.},
+  \bibinfo{author}{Van~Hoecke, S.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Detecting soil-transmitted helminth and
+  \emph{Schistosoma mansoni} eggs in {Kato-Katz} stool smear microscopy images:
+  A comprehensive in- and out-of-distribution evaluation of {YOLOv7} variants}.
+\newblock \bibinfo{journal}{PLoS Neglected Tropical Diseases}
+  \bibinfo{volume}{19}, \bibinfo{pages}{e0013234}.
+\newblock \DOIprefix\doi{10.1371/journal.pntd.0013234}.
+%Type = Article
+\bibitem[{Mu{\~n}oz~Galindez et~al.(2025)Mu{\~n}oz~Galindez,
+  V{\'a}squez~Arteaga and Vargas~Ca{\~n}as}]{munoz2025parasitobank}
+\bibinfo{author}{Mu{\~n}oz~Galindez, J.A.},
+  \bibinfo{author}{V{\'a}squez~Arteaga, L.R.},
+  \bibinfo{author}{Vargas~Ca{\~n}as, R.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{{ParasitoBank} dataset for diagnosing intestinal
+  parasitism: Helminths and protozoa in coprological samples}.
+\newblock \bibinfo{journal}{Data in Brief} \bibinfo{volume}{58},
+  \bibinfo{pages}{111279}.
+\newblock \DOIprefix\doi{10.1016/j.dib.2025.111279}.
+%Type = Inproceedings
+\bibitem[{Naeini et~al.(2015)Naeini, Cooper and Hauskrecht}]{naeini2015ece}
+\bibinfo{author}{Naeini, M.P.}, \bibinfo{author}{Cooper, G.F.},
+  \bibinfo{author}{Hauskrecht, M.}, \bibinfo{year}{2015}.
+\newblock \bibinfo{title}{Obtaining well calibrated probabilities using
+  {B}ayesian binning}, in: \bibinfo{booktitle}{Proc. AAAI Conf. Artif. Intell.}
+%Type = Article
+\bibitem[{Naing et~al.(2022)Naing, Boonsang, Chuwongin, Kittichai, Tongloy,
+  Prommongkol, Dekumyoy and Watthanakulpanich}]{naing2022yolo}
+\bibinfo{author}{Naing, K.M.}, \bibinfo{author}{Boonsang, S.},
+  \bibinfo{author}{Chuwongin, S.}, \bibinfo{author}{Kittichai, V.},
+  \bibinfo{author}{Tongloy, T.}, \bibinfo{author}{Prommongkol, S.},
+  \bibinfo{author}{Dekumyoy, P.}, \bibinfo{author}{Watthanakulpanich, D.},
+  \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Automatic recognition of parasitic products in stool
+  examination using object detection approach}.
+\newblock \bibinfo{journal}{PeerJ Computer Science} \bibinfo{volume}{8},
+  \bibinfo{pages}{e1065}.
+\newblock \DOIprefix\doi{10.7717/peerj-cs.1065}.
+%Type = Inproceedings
+\bibitem[{Paszke et~al.(2019)}]{paszke2019pytorch}
+\bibinfo{author}{Paszke, A.}, et~al., \bibinfo{year}{2019}.
+\newblock \bibinfo{title}{{PyTorch}: An imperative style, high-performance deep
+  learning library}, in: \bibinfo{booktitle}{Proc. Adv. Neural Inf. Process.
+  Syst. (NeurIPS)}.
+%Type = Inproceedings
+\bibitem[{Ren et~al.(2015)Ren, He, Girshick and Sun}]{ren2015faster}
+\bibinfo{author}{Ren, S.}, \bibinfo{author}{He, K.}, \bibinfo{author}{Girshick,
+  R.}, \bibinfo{author}{Sun, J.}, \bibinfo{year}{2015}.
+\newblock \bibinfo{title}{Faster {R-CNN}: Towards real-time object detection
+  with region proposal networks}, in: \bibinfo{booktitle}{Proc. Adv. Neural
+  Inf. Process. Syst. (NeurIPS)}, pp. \bibinfo{pages}{91--99}.
+%Type = Misc
+\bibitem[{{Streamlit Inc.}(2019)}]{streamlit}
+\bibinfo{author}{{Streamlit Inc.}}, \bibinfo{year}{2019}.
+\newblock \bibinfo{title}{Streamlit: A faster way to build and share data
+  apps}.
+\newblock \bibinfo{howpublished}{\url{https://streamlit.io}}.
+%Type = Inproceedings
+\bibitem[{Tan and Le(2021)}]{tan2021efficientnetv2}
+\bibinfo{author}{Tan, M.}, \bibinfo{author}{Le, Q.V.}, \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{{EfficientNetV2}: Smaller models and faster
+  training}, in: \bibinfo{booktitle}{Proc. Int. Conf. Mach. Learn. (ICML)}, pp.
+  \bibinfo{pages}{10096--10106}.
+%Type = Article
+\bibitem[{Wan et~al.(2025)Wan, Liu, Ding, Li, Srivastava and
+  Yu}]{wan2025c2bnet}
+\bibinfo{author}{Wan, Z.}, \bibinfo{author}{Liu, S.}, \bibinfo{author}{Ding,
+  F.}, \bibinfo{author}{Li, M.}, \bibinfo{author}{Srivastava, G.},
+  \bibinfo{author}{Yu, K.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{{C2BNet}: A deep learning architecture with coupled
+  composite backbone for parasitic egg detection in microscopic images}.
+\newblock \bibinfo{journal}{IEEE Journal of Biomedical and Health Informatics}
+  \bibinfo{volume}{29}, \bibinfo{pages}{2353--2364}.
+\newblock \DOIprefix\doi{10.1109/JBHI.2023.3318604}.
+%Type = Misc
+\bibitem[{Wightman(2019)}]{wightman2019timm}
+\bibinfo{author}{Wightman, R.}, \bibinfo{year}{2019}.
+\newblock \bibinfo{title}{{PyTorch} image models}.
+\newblock
+  \bibinfo{howpublished}{\url{https://github.com/huggingface/pytorch-image-models}}.
+\newblock \DOIprefix\doi{10.5281/zenodo.4414861}.
+%Type = Article
+\bibitem[{Xu et~al.(2024)Xu, Zhai, Liu, Xu and Hua}]{xu2024yacnet}
+\bibinfo{author}{Xu, W.}, \bibinfo{author}{Zhai, Q.}, \bibinfo{author}{Liu,
+  J.}, \bibinfo{author}{Xu, X.}, \bibinfo{author}{Hua, J.},
+  \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{A lightweight deep-learning model for parasite egg
+  detection in microscopy images}.
+\newblock \bibinfo{journal}{Parasites \& Vectors} \bibinfo{volume}{17},
+  \bibinfo{pages}{454}.
+\newblock \DOIprefix\doi{10.1186/s13071-024-06503-2}.
+%Type = Inproceedings
+\bibitem[{Zhao et~al.(2024)Zhao, Lv, Xu, Wei, Wang, Dang, Liu and
+  Chen}]{zhao2024detrs}
+\bibinfo{author}{Zhao, Y.}, \bibinfo{author}{Lv, W.}, \bibinfo{author}{Xu, S.},
+  \bibinfo{author}{Wei, J.}, \bibinfo{author}{Wang, G.}, \bibinfo{author}{Dang,
+  Q.}, \bibinfo{author}{Liu, Y.}, \bibinfo{author}{Chen, J.},
+  \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{{DETRs} beat {YOLOs} on real-time object detection},
+  in: \bibinfo{booktitle}{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+  (CVPR)}.
+
+\end{thebibliography}

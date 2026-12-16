@@ -28,6 +28,8 @@ DEFAULT_CONF = 95            # confianza mínima del clasificador para reportar 
 DEFAULT_DET_CONF = 50        # confianza mínima del detector (su escala no es una probabilidad)
 BOX_COLOR = "#E0115F"
 PREVIEW_SIDE = 1600          # vista previa en pantalla; la descarga va a resolución completa
+# Niveles de confianza que se muestran en cada resultado (no cambian qué se reporta)
+CONF_LEVELS = [(90, "Alta", "pt-lvl-high"), (70, "Media", "pt-lvl-mid"), (0, "Baja", "pt-lvl-low")]
 MATCH_IOU = 0.6              # un recuadro "es" la detección si se superpone al menos así
 
 SPECIES = {
@@ -79,6 +81,11 @@ CSS = """
     font-weight: 700;
 }
 .pt-badge-ok {background: #E6F4EA; color: #1E6B35;}
+.pt-lvl-high, .pt-lvl-mid, .pt-lvl-low {display: inline-block; padding: .1rem .55rem;
+    border-radius: 999px; font-size: .75rem; font-weight: 700; margin-right: .3rem;}
+.pt-lvl-high {background: #E6F4EA; color: #1E6B35;}
+.pt-lvl-mid {background: #FFF7D6; color: #7A5C00;}
+.pt-lvl-low {background: #FDE8DD; color: #9A3412;}
 .pt-badge-warn {background: #FFF4E5; color: #8A4B00;}
 .pt-badge-off {display: inline-block; padding: .1rem .55rem; border-radius: 999px;
     font-size: .75rem; font-weight: 700; background: #EEEEEE; color: #666;}
@@ -397,12 +404,12 @@ def result_card(r, thr, rid):
         c_img, c_txt = st.columns([1, 1.6], vertical_alignment="center")
         c_img.image(r["crop"], use_column_width=True)
         with c_txt:
+            level, css = conf_level(r["confidence"])
+            badge = f'<span class="{css}">Confianza {level.lower()}</span>'
             if removed:
                 badge = '<span class="pt-badge-off">Quitada del reporte</span>'
-            elif reported(r, thr):
-                badge = '<span class="pt-badge-ok">Confianza alta</span>'
-            else:
-                badge = '<span class="pt-badge-warn">Incluida manualmente</span>'
+            elif not reported(r, thr):
+                badge += '<span class="pt-badge-warn">Incluida manualmente</span>'
             label_cls = "pt-label pt-removed" if removed else "pt-label"
             st.markdown(
                 f'<div class="pt-region">Región {r["n"]} · {r.get("method", "")}</div>'
@@ -419,6 +426,14 @@ def result_card(r, thr, rid):
         else:
             st.button("Devolver a descartadas", key=f"undo_{rid}_{r['n']}",
                       on_click=_set_manual, args=(rid, r["n"], False))
+
+
+def conf_level(conf):
+    """(texto, clase CSS) del nivel de confianza."""
+    for cut, name, css in CONF_LEVELS:
+        if conf >= cut:
+            return name, css
+    return CONF_LEVELS[-1][1], CONF_LEVELS[-1][2]
 
 
 def _set_manual(rid, n, value):
@@ -525,11 +540,12 @@ def show_results(res, img_name, img_path, stale, thr):
                 "Región": r["n"],
                 "Clasificación": plain_name(r["label"]),
                 "Confianza (%)": r["confidence"],
+                "Nivel": conf_level(r["confidence"])[0],
                 "Método": r.get("method", ""),
                 "Inclusión": "Automática" if reported(r, thr) else "Manual",
             }
             for r in included
-        ], columns=["Región", "Clasificación", "Confianza (%)", "Método", "Inclusión"])
+        ], columns=["Región", "Clasificación", "Confianza (%)", "Nivel", "Método", "Inclusión"])
         st.dataframe(df, hide_index=True, use_container_width=True)
 
         base = os.path.splitext(img_name or "muestra")[0]

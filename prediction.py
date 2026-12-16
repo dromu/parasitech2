@@ -10,7 +10,7 @@ local). Solo se mantiene en memoria un detector y un clasificador a la vez.
 
 Configuración (variables de entorno o secrets de Streamlit Cloud):
     PARASITECH_HF_REPO     repo de modelos (por defecto "dromu/parasitech-models")
-    PARASITECH_HF_PREFIX   carpeta dentro del repo (por defecto "modelos_parasitech")
+    PARASITECH_HF_PREFIX   carpeta dentro del repo (por defecto "modelos_parasitechV2")
     PARASITECH_MODELS_DIR  carpeta local con la misma estructura (protozoa/, helminths/);
                            si un archivo existe ahí, se usa en lugar de descargarlo
     HF_TOKEN               solo si el repo de modelos es privado
@@ -28,7 +28,7 @@ from huggingface_hub import hf_hub_download
 from PIL import Image
 
 HF_REPO_ID = os.environ.get("PARASITECH_HF_REPO", "dromu/parasitech-models")
-HF_PREFIX = os.environ.get("PARASITECH_HF_PREFIX", "modelos_parasitech").strip("/")
+HF_PREFIX = os.environ.get("PARASITECH_HF_PREFIX", "modelos_parasitechV2").strip("/")
 LOCAL_MODELS_DIR = Path(os.environ.get("PARASITECH_MODELS_DIR", "models"))
 
 BACKGROUND = "fondo"
@@ -48,9 +48,10 @@ MODELS = {
     "Protozoo": {
         "detector": {"kind": "yolo", "file": "protozoa/detector_yolo11s_1280.pt", "imgsz": 1280},
         "classifier": {"file": "protozoa/classifier_vit_small.pt", "config": "protozoa/classifier_vit_small.json",
-                       # La temperatura de protozoos se ajustó con una validación sin fondo
-                       # difícil y empeora la calibración en la prueba: no se usa.
-                       "use_temperature": False},
+                       # Con label smoothing la confianza sin escalar no pasa de ~91 %; la
+                       # temperatura del entrenamiento la lleva a la escala con que se midieron
+                       # los resultados al 95 % (igual que en helmintos).
+                       "use_temperature": True},
     },
     "Helminto": {
         "detector": {"kind": "frcnn", "file": "helminths/detector_frcnn_r50v2_640.pt",

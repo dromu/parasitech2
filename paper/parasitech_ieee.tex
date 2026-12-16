@@ -1,9 +1,9 @@
 % =============================================================================
-%  ParasiTech — borrador de artículo en plantilla IEEE (IEEEtran, dos columnas)
-%  Las marcas en rojo [COMPLETAR] / [VERIFICAR] indican datos que faltan o
-%  que deben confirmarse antes de enviar. No dejar ninguna en la versión final.
-%  Si la revista tiene plantilla propia (p. ej. IEEE Latin America Transactions),
-%  copiar el contenido a esa plantilla.
+%  ParasiTech — artículo en plantilla IEEE (IEEEtran, dos columnas, español)
+%  Las marcas en rojo [COMPLETAR] / [VERIFICAR] indican datos que deben aportar
+%  o confirmar los autores. No dejar ninguna en la versión que se envíe.
+%  Si la revista exige su propia plantilla (p. ej. IEEE Latin America
+%  Transactions), copiar el contenido a esa plantilla.
 % =============================================================================
 \documentclass[journal]{IEEEtran}
 
@@ -17,125 +17,178 @@
 \usepackage{xcolor}
 \usepackage{cite}
 \usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
 
 \newcommand{\completar}[1]{\textcolor{red}{[COMPLETAR: #1]}}
 \newcommand{\verificar}[1]{\textcolor{red}{[VERIFICAR: #1]}}
-\newcommand{\pend}{\textcolor{red}{XX}}
-\newcommand{\figura}[2]{\fbox{\parbox[c][#1][c]{0.94\linewidth}{\centering\footnotesize\textcolor{red}{#2}}}}
 \newcommand{\esp}[1]{\textit{#1}}
+\newcommand{\pct}{~\%}
 
 \begin{document}
 
-\title{ParasiTech: detección de protozoos y helmintos intestinales en imágenes de
-microscopio capturadas con teléfono inteligente a través del ocular}
+\title{ParasiTech: detección de protozoos y huevos de helmintos intestinales en fotografías
+de microscopio tomadas con teléfono inteligente a través del ocular}
 
-\author{Jader~Muñoz,
-        Reinel~Vásquez
-        y~Rubiel~Vargas%
-\thanks{J. Muñoz, R. Vásquez y R. Vargas están con \completar{afiliación, ciudad, país; correo de contacto}.}%
+\author{Jader~A.~Muñoz~Galindez,
+        Luis~Reinel~Vásquez~Arteaga
+        y~Rubiel~Vargas~Cañas%
+\thanks{J. A. Muñoz Galindez y R. Vargas Cañas están con el grupo Sistemas Dinámicos,
+Instrumentación y Control (SIDICO), Departamento de Física, Universidad del Cauca,
+Popayán, Colombia. J. A. Muñoz Galindez y L. R. Vásquez Arteaga están con el Centro de
+Estudios en Microbiología y Parasitología (CEMPA), Departamento de Medicina Interna,
+Universidad del Cauca, Popayán, Colombia. Autor de correspondencia:
+\completar{correo electrónico}.}%
 \thanks{Este trabajo fue financiado por la ``Implementación del Proyecto Jóvenes Investigadores
 e Innovadores en el Departamento del Cauca'', BPIN 2020000100043.}}
+
+\markboth{\completar{nombre de la revista}}%
+{Muñoz Galindez \MakeLowercase{\textit{et al.}}: ParasiTech: detección de parásitos intestinales con teléfono inteligente}
 
 \maketitle
 
 % -----------------------------------------------------------------------------
 \begin{abstract}
-El examen coprológico por microscopía sigue siendo la referencia para el diagnóstico de
+El examen coprológico al microscopio sigue siendo la referencia para diagnosticar
 parasitosis intestinales, pero depende de personal experto que escasea en laboratorios
-pequeños y rurales. Este trabajo presenta ParasiTech, una herramienta web de apoyo al
-diagnóstico que analiza fotografías tomadas con un teléfono inteligente a través del ocular
-del microscopio, y una comparación sistemática de modelos en dos ramas: siete especies de
-protozoos, con el conjunto ParasitoBank (674 campos, 1458 estructuras anotadas, validación
-cruzada de cinco particiones agrupadas), y once especies de huevos de helmintos, con el
-conjunto Chula-ParasiteEgg-11 y validación externa en fotografías por ocular de ParasitoBank.
-En ambas ramas se compararon los mismos cuatro detectores de objetos (YOLO11-s, YOLO11-m,
-RT-DETR-L y Faster R-CNN) y cuatro clasificadores (ResNet-50, EfficientNetV2-S, ConvNeXt-T y
-ViT-S). En protozoos, Los mejores detectores alcanzaron un mAP@0.5 de
-68,5--69,2~\%, sin diferencias claras entre ellos; YOLO11-s ofreció el mejor compromiso, con
-68,7~$\pm$~2,5~\% y 0,25~s por imagen en CPU. El mAP sin distinguir especie fue apenas
-3~puntos mayor que el mAP por especie, y los clasificadores identificaron la especie con una
-exactitud de 91--93~\%: la principal dificultad no es reconocer la especie, sino separar el
-parásito del detritus. Aumentar la resolución de entrada de 640 a 1280~px mejoró el mAP en
-7~puntos. Los clasificadores entrenados con fondo aleatorio rechazaron menos del 25~\% de las
-detecciones erróneas del detector, lo que muestra que el fondo difícil debe tratarse de forma
-explícita. En helmintos, \completar{mAP@0.5 del mejor detector en Chula-ParasiteEgg-11 y sensibilidad en la validación externa con ParasitoBank}.
-ParasiTech funciona en CPU y genera una imagen anotada y un reporte para confirmación por
-personal experto.
+pequeños y rurales, donde la única cámara disponible suele ser la de un teléfono inteligente
+colocado sobre el ocular. Este trabajo presenta ParasiTech, una herramienta web de apoyo al
+diagnóstico para ese escenario, y una evaluación comparativa de cuatro detectores de objetos
+(YOLO11-s, YOLO11-m, RT-DETR-L y Faster R-CNN) y cuatro clasificadores (ResNet-50,
+EfficientNetV2-S, ConvNeXt-T y ViT-S) en dos ramas. En la rama de protozoos (siete especies,
+674 campos de ParasitoBank, validación cruzada agrupada de cinco particiones), los mejores
+detectores alcanzaron un mAP@0.5 de 68,5--69,2\pct; el mAP sin especie fue solo 3 puntos mayor
+y los clasificadores identificaron la especie con 91--93\pct\ de exactitud, lo que ubica la
+dificultad en separar el parásito del detritus y no en reconocer la especie. Duplicar la
+resolución de entrada mejoró el mAP en 7 puntos. En la rama de helmintos (once especies,
+Chula-ParasiteEgg-11), Faster R-CNN obtuvo un mAP@0.5 de 98,5\pct\ en la prueba oficial, pero
+en una prueba externa con fotografías por ocular de otro laboratorio la sensibilidad cayó a
+48,6\pct\ (IC95\pct: 37,4--59,9) en el mejor caso y a 26--35\pct\ en los demás detectores.
+Ante una especie no vista en el entrenamiento (\esp{Strongyloides stercoralis}), los
+detectores no generaron detección en el 88--100\pct\ de las larvas. Estos resultados
+muestran que el desempeño en conjuntos públicos de helmintos no se traslada a la captura por
+ocular sin adaptación al dominio. ParasiTech funciona en CPU, combina un modo automático y uno
+manual, y entrega una imagen anotada y un reporte para confirmación experta.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Aprendizaje profundo, detección de objetos, helmintos, microscopía, parasitología,
-protozoos intestinales, teléfono inteligente, telemedicina.
+Aprendizaje profundo, cambio de dominio, detección de objetos, helmintos, microscopía,
+parasitología, protozoos intestinales, teléfono inteligente, telemedicina.
 \end{IEEEkeywords}
 
 % -----------------------------------------------------------------------------
 \section{Introducción}
-\IEEEPARstart{L}{as} parasitosis intestinales afectan a una gran proporción de la población
-en regiones tropicales y de bajos recursos \completar{dato epidemiológico con referencia, p. ej. OMS}.
-Su diagnóstico de rutina se basa en el examen directo de heces al microscopio, en el que un
-profesional identifica quistes, trofozoítos y huevos por su morfología. El examen es barato,
-pero requiere experiencia: varias especies de protozoos miden menos de 20~$\mu$m, se parecen
-entre sí y conviven con abundante detritus en la muestra \completar{referencia de parasitología clínica}.
+\IEEEPARstart{L}{as} parasitosis intestinales siguen siendo un problema de salud pública en
+regiones tropicales y de bajos recursos. Solo los helmintos transmitidos por el suelo ponen en
+riesgo a más de una cuarta parte de la población mundial \cite{jourdan2018sth}, y las
+infecciones por protozoos como \esp{Giardia intestinalis} y \esp{Blastocystis} spp. son
+frecuentes en las mismas poblaciones. El diagnóstico de rutina se basa en el examen directo de
+heces al microscopio, en el que un profesional identifica quistes, trofozoítos, huevos y larvas
+por su morfología. El examen es barato, pero exige experiencia: varias especies de protozoos
+miden menos de 20~$\mu$m, se parecen entre sí y conviven con abundante detritus, y la
+sensibilidad del examen manual disminuye con la carga de trabajo \cite{mathison2020protozoa}.
 
-El aprendizaje profundo ha mostrado buenos resultados en la detección de parásitos en
-imágenes de microscopio \completar{2--4 trabajos previos sobre detección de parásitos intestinales con aprendizaje profundo}.
-Sin embargo, la mayoría de los trabajos usan imágenes adquiridas con cámaras dedicadas, en
-condiciones controladas. En muchos laboratorios la única cámara disponible es la de un teléfono
-inteligente colocado sobre el ocular, lo que produce imágenes circulares, con iluminación
-variable y objetos pequeños respecto al campo.
+El aprendizaje profundo ha mostrado resultados muy altos en la detección de huevos de
+helmintos \cite{naing2022yolo,kumar2023yolov5,xu2024yacnet,wan2025c2bnet} y en la detección
+de protozoos en preparaciones teñidas digitalizadas con escáneres de láminas
+\cite{mathison2020protozoa,buschlen2025validation}. Sin embargo, la mayoría de estos trabajos
+usan imágenes adquiridas con cámaras dedicadas o escáneres, en condiciones controladas, y se
+evalúan sobre particiones del mismo conjunto de datos. En muchos laboratorios la única cámara
+disponible es la de un teléfono inteligente colocado sobre el ocular, que produce imágenes
+circulares, con iluminación y enfoque variables y objetos pequeños respecto al campo. Trabajos
+recientes han advertido que los detectores de huevos pierden desempeño cuando cambia el
+dispositivo de captura o aparecen especies no vistas \cite{mohammed2025ood}, pero esa pérdida
+apenas se ha cuantificado para fotografías por ocular, y casi no hay evaluaciones de
+protozoos en ese escenario.
 
 Este trabajo presenta ParasiTech, una herramienta web de apoyo al diagnóstico pensada para
-ese escenario, y una evaluación comparativa de modelos para siete especies de protozoos y
-once especies de huevos de helmintos. Las contribuciones son:
+fotografías por ocular, y una evaluación comparativa de modelos para siete especies de
+protozoos y once especies de huevos de helmintos. Las contribuciones son:
 \begin{enumerate}
 \item Una comparación de cuatro detectores y cuatro clasificadores, en protozoos y en
-helmintos, bajo el mismo protocolo: selección de umbrales en una validación interna y una
-evaluación común para todos los modelos, incluyendo falsos positivos en campos sin
-parásitos de la rama y tiempo de inferencia en CPU.
+helmintos, bajo un mismo protocolo: umbrales elegidos en una validación interna, una única
+implementación de las métricas, falsos positivos en campos sin parásitos de la rama y tiempo
+de inferencia en CPU.
+\item Un análisis de dónde está la dificultad en protozoos: la comparación entre el mAP con y
+sin especie, el desempeño por especie y el efecto de la resolución muestran que el problema
+principal es separar el parásito del detritus.
 \item Una validación externa de los modelos de helmintos: entrenados con
-Chula-ParasiteEgg-11 y probados en fotografías por ocular de ParasitoBank, de otro
-laboratorio y otro equipo de captura, incluyendo el comportamiento ante una especie no vista
-en el entrenamiento (\esp{Strongyloides stercoralis}).
-\item El análisis de dónde está la dificultad: la comparación entre el mAP con y sin especie,
-el desempeño por especie y el efecto de la resolución muestran que el problema principal es
-separar el parásito del detritus.
-\item Un estudio de la clase ``fondo'' en el clasificador, que muestra que el fondo aleatorio
-no basta para rechazar las detecciones erróneas del detector.
-\item ParasiTech, una aplicación web que recorta automáticamente el campo del ocular, detecta
-y clasifica estructuras, permite la corrección manual y genera un reporte para revisión
-experta, y que funciona sin GPU.
+Chula-ParasiteEgg-11 \cite{anantrasirichai2022chula} y probados en fotografías por ocular de
+ParasitoBank \cite{munoz2025parasitobank}, de otro laboratorio y otro equipo de captura,
+incluido el comportamiento ante una especie no vista en el entrenamiento.
+\item Un estudio de la clase ``fondo'' y de la calibración de los clasificadores, que muestra
+que el fondo aleatorio no basta para rechazar las detecciones erróneas y que la calibración
+solo ayuda cuando la validación tiene la misma composición que el uso real.
+\item ParasiTech, una aplicación web de código abierto que funciona sin GPU, recorta el campo
+del ocular, detecta y clasifica estructuras, permite la corrección manual y genera un reporte
+para revisión experta.
 \end{enumerate}
 
 % -----------------------------------------------------------------------------
 \section{Trabajos relacionados}
-\completar{Revisión breve (media columna) de: (a) detección de parásitos intestinales y huevos de helmintos con aprendizaje profundo; (b) el reto Chula-ParasiteEgg-11 \cite{chula_verificar}; (c) microscopía con teléfono inteligente. Cerrar con el vacío que cubre este trabajo: protozoos, imágenes por ocular y herramienta desplegada.}
 
-Los detectores de objetos se agrupan en métodos de dos etapas, como Faster R-CNN
-\cite{ren2015faster}, que primero proponen regiones y luego las clasifican; métodos de una
-etapa, como la familia YOLO \cite{redmon2016yolo,jocher2024yolo11}; y detectores basados en
-transformadores, como RT-DETR \cite{zhao2024detrs}. Para clasificación de imágenes, las redes
-residuales \cite{he2016deep}, EfficientNetV2 \cite{tan2021efficientnetv2}, ConvNeXt
-\cite{liu2022convnet} y los transformadores de visión \cite{dosovitskiy2021image} son
-referencias habituales. El entrenamiento con ejemplos negativos difíciles \cite{shrivastava2016ohem}
-y la calibración de la confianza \cite{guo2017calibration} son relevantes cuando el fondo
-contiene objetos parecidos a la clase de interés.
+\textbf{Detección de parásitos intestinales.} Naing \emph{et~al.} \cite{naing2022yolo}
+entrenaron detectores YOLO para 34 clases de protozoos y helmintos en extendidos directos y
+reportaron una precisión del 96\pct\ y una sensibilidad del 95\pct. Kumar \emph{et~al.}
+\cite{kumar2023yolov5} obtuvieron un mAP cercano al 97\pct\ con YOLOv5 en huevos de helmintos.
+El reto del ICIP~2022 \cite{anantrasirichai2022chula} publicó Chula-ParasiteEgg-11, con once
+especies de huevos, y desde entonces varios trabajos superan el 99\pct\ de mAP@0.5 en ese
+conjunto con detectores ligeros \cite{xu2024yacnet} o arquitecturas con columnas vertebrales
+compuestas \cite{wan2025c2bnet}. En protozoos, la combinación de escáneres de láminas y redes
+convolucionales ha alcanzado acuerdos superiores al 97\pct\ con la microscopía en
+preparaciones teñidas y en fresco \cite{mathison2020protozoa,buschlen2025validation}, y en
+parasitología veterinaria se ha mostrado la importancia de reducir el detritus para separar
+parásitos de impurezas \cite{joao2023vetpet}.
+
+\textbf{Microscopía con teléfono y generalización.} Dacal \emph{et~al.}
+\cite{dacal2021mobile} propusieron un adaptador impreso en 3D, una aplicación móvil y una
+plataforma de telemedicina para cuantificar huevos de \esp{Trichuris trichiura}, con una
+precisión del 98\pct\ y una sensibilidad del 81\pct\ en validación cruzada. Mohammed
+\emph{et~al.} \cite{mohammed2025ood} evaluaron variantes de YOLOv7 fuera de distribución y
+encontraron que un cambio de dispositivo de captura reduce de forma importante el desempeño,
+y que la aparición de especies no vistas agrava el problema. Este trabajo extiende esa línea a
+fotografías por ocular con teléfono, sin adaptador ni escáner, incluye protozoos y evalúa la
+herramienta desplegada.
+
+\textbf{Detectores, clasificadores y confianza.} Los detectores se agrupan en métodos de dos
+etapas, como Faster R-CNN \cite{ren2015faster}; de una etapa, como la familia YOLO
+\cite{redmon2016yolo,jocher2024yolo11}; y basados en transformadores, como RT-DETR
+\cite{zhao2024detrs}. Para clasificación, las redes residuales \cite{he2016deep},
+EfficientNetV2 \cite{tan2021efficientnetv2}, ConvNeXt \cite{liu2022convnet} y los
+transformadores de visión \cite{dosovitskiy2021image} son referencias habituales. El
+entrenamiento con ejemplos negativos difíciles \cite{shrivastava2016ohem} y la calibración de
+la confianza \cite{guo2017calibration} son relevantes cuando el fondo contiene objetos
+parecidos a la clase de interés y la confianza se muestra al usuario.
 
 % -----------------------------------------------------------------------------
 \section{Materiales y métodos}
 
 \subsection{Conjuntos de datos}
-\textbf{ParasitoBank.} Se usó ParasitoBank \completar{referencia del conjunto de datos}, un conjunto público
-(licencia CC~BY~4.0) de 779 fotografías de campos de microscopio tomadas con teléfono
-inteligente a través del ocular, de unos $2100\times2100$~px, con recuadros anotados en
-formato COCO \cite{lin2014coco}. \completar{protocolo de captura: microscopio, objetivo, tinción (solución salina / lugol), teléfono, laboratorio}.
+\textbf{ParasitoBank} \cite{munoz2025parasitobank} es un conjunto público (CC~BY~4.0) de 779
+fotografías de campos de microscopio de muestras de heces en fresco procesadas con la técnica
+coprológica seriada, tomadas con un teléfono Motorola G84 a través del ocular, de unos
+$2100\times2100$~px y con recuadros anotados en formato COCO \cite{lin2014coco}.
+\completar{aumento del objetivo y tipo de preparación (solución salina / lugol)}.
 
-\textbf{Rama de protozoos.} Se conservaron siete especies (Tabla~\ref{tab:datos}). Se excluyeron
-las clases ``complejo \esp{Entamoeba}'' (10 recuadros) y coccidias (44 recuadros) por su bajo
-número de ejemplos; para no dejar parásitos sin anotar que el modelo aprendería como fondo, se
-excluyó la imagen completa (33 imágenes). Las 72 imágenes que contienen huevos o larvas de
-helmintos no se usaron para entrenar: al no tener protozoos anotados, se emplearon como
+\textbf{Rama de protozoos.} Se conservaron siete especies (Tabla~\ref{tab:datos}). Se
+excluyeron las clases ``complejo \esp{Entamoeba}'' (10 recuadros) y coccidias (44 recuadros)
+por su bajo número de ejemplos; para no dejar parásitos sin anotar que el modelo aprendería
+como fondo, se excluyó la imagen completa (33 imágenes). Las 72 imágenes con huevos o larvas de
+helmintos no se usaron para entrenar: al no tener protozoos anotados, sirvieron como
 \emph{campos negativos} para medir falsos positivos. El conjunto final tiene 674 imágenes y
 1458 recuadros.
+
+\textbf{Rama de helmintos.} Se usó Chula-ParasiteEgg-11 \cite{anantrasirichai2022chula}, con
+huevos de once especies anotados con recuadros (Tabla~\ref{tab:helm_datos}). Su partición
+oficial tiene 11\,000 imágenes de entrenamiento (unas 1000 por especie, 11\,031 recuadros) y
+2200 de prueba (200 por especie, 2228 recuadros), con resoluciones entre $1280\times672$ y
+$3024\times4032$~px. Los modelos de esta rama se entrenaron solo con Chula-ParasiteEgg-11. Las
+72 imágenes de ParasitoBank con helmintos se usaron únicamente como \emph{prueba externa}:
+\esp{Ascaris lumbricoides}, \esp{Taenia} spp. y \esp{T.~trichiura}, presentes en ambos
+conjuntos, miden la generalización a fotografías por ocular de otro laboratorio;
+\esp{Strongyloides stercoralis}, ausente de Chula-ParasiteEgg-11, se usó para observar el
+comportamiento ante una especie desconocida. Los campos de ParasitoBank sin helmintos
+sirvieron como campos negativos de esta rama.
 
 \begin{table}[!t]
 \centering
@@ -159,135 +212,164 @@ Campos negativos (helmintos) & 72 imágenes \\
 \end{tabular}
 \end{table}
 
-\textbf{Rama de helmintos.} Se usó Chula-ParasiteEgg-11 \cite{chula_verificar}, un conjunto
-de imágenes de microscopio con huevos de once especies de helmintos anotados con recuadros
-\verificar{número de imágenes por clase, resolución, equipos de captura y licencia}
-(Tabla~\ref{tab:helm_datos}). Los modelos de esta rama se entrenaron solo con
-Chula-ParasiteEgg-11. Las 72 imágenes de ParasitoBank con helmintos se usaron únicamente como
-\emph{prueba externa}: \esp{Ascaris lumbricoides}, \esp{Taenia} spp. y \esp{Trichuris trichiura},
-presentes en ambos conjuntos, miden la generalización a fotografías por ocular de otro
-laboratorio; \esp{Strongyloides stercoralis}, ausente en Chula-ParasiteEgg-11, se usó para
-observar el comportamiento ante una especie desconocida.
-
 \begin{table}[!t]
 \centering
-\caption{Rama de helmintos: especies, entrenamiento en Chula-ParasiteEgg-11 y prueba externa
-en ParasitoBank (recuadros).}
+\caption{Rama de helmintos: recuadros por especie en Chula-ParasiteEgg-11 (entrenamiento y
+prueba oficiales) y en la prueba externa con ParasitoBank.}
 \label{tab:helm_datos}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-Especie & Chula-PE-11 & ParasitoBank (ext.) \\
+Especie & Entren. & Prueba & ParasitoBank (ext.) \\
 \midrule
-\esp{Ascaris lumbricoides}       & \pend & 57 \\
-\esp{Capillaria philippinensis}  & \pend & -- \\
-\esp{Enterobius vermicularis}    & \pend & -- \\
-\esp{Fasciolopsis buski}         & \pend & -- \\
-Uncinarias (Ancylostomatidae)    & \pend & -- \\
-\esp{Hymenolepis diminuta}       & \pend & -- \\
-\esp{Hymenolepis nana}           & \pend & -- \\
-\esp{Opisthorchis viverrini}     & \pend & -- \\
-\esp{Paragonimus} spp.           & \pend & -- \\
-\esp{Taenia} spp.                & \pend & 5 \\
-\esp{Trichuris trichiura}        & \pend & 10 \\
+\esp{Ascaris lumbricoides}       & 1009 & 207 & 57 \\
+\esp{Capillaria philippinensis}  & 1000 & 203 & -- \\
+\esp{Enterobius vermicularis}    & 1000 & 200 & -- \\
+\esp{Fasciolopsis buski}         & 1000 & 199 & -- \\
+Uncinarias (Ancylostomatidae)    & 1010 & 204 & -- \\
+\esp{Hymenolepis diminuta}       & 1000 & 200 & -- \\
+\esp{Hymenolepis nana}           & 1001 & 202 & -- \\
+\esp{Opisthorchis viverrini}     & 1000 & 200 & -- \\
+\esp{Paragonimus} spp.           & 1000 & 209 & -- \\
+\esp{Taenia} spp.                & 1011 & 204 & 5 \\
+\esp{Trichuris trichiura}        & 1000 & 200 & 10 \\
 \midrule
-\esp{S. stercoralis} (no vista) & -- & 17 \\
+Total                            & 11\,031 & 2228 & 72 \\
+\esp{S. stercoralis} (no vista)  & -- & -- & 17 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Protocolo de evaluación}
-Las imágenes casi idénticas se agruparon mediante un \emph{hash} perceptual por diferencias
-(dHash de 256 bits, distancia de Hamming $\leq 10$) para que no quedaran repartidas entre
-entrenamiento y prueba. Se crearon cinco particiones estratificadas por especie y agrupadas.
-En cada partición, el 20~\% de las imágenes forma el conjunto de prueba, y del resto se separa
-una validación interna (cerca del 8~\% del total) que se usa para elegir el mejor
-\emph{checkpoint} y el umbral de confianza; el conjunto de prueba nunca interviene en esas
-decisiones. Los resultados se reportan como media $\pm$ desviación estándar entre las cinco
-particiones. En la rama de helmintos se usó la partición oficial de Chula-ParasiteEgg-11
-\verificar{entrenamiento / prueba oficiales; validación interna separada del entrenamiento},
-con \verificar{tres} semillas por modelo, y la prueba externa descrita arriba.
+\textbf{Protozoos.} Las imágenes casi idénticas se agruparon mediante un \emph{hash}
+perceptual por diferencias (dHash de 256~bits, distancia de Hamming $\leq 10$) para que no
+quedaran repartidas entre entrenamiento y prueba. Se crearon cinco particiones estratificadas
+por especie y agrupadas. En cada una, el 20\pct\ de las imágenes forma la prueba, y del resto se
+separa una validación interna (cerca del 8\pct\ del total) que se usa para elegir el mejor
+\emph{checkpoint} y el umbral de confianza; la prueba nunca interviene en esas decisiones. Los
+resultados se reportan como media $\pm$ desviación estándar entre particiones.
+
+\textbf{Helmintos.} Se usó la partición oficial de Chula-ParasiteEgg-11; del entrenamiento se
+separó un 10\pct\ como validación interna, con el mismo uso que en protozoos. Por el tamaño del
+conjunto, cada modelo se entrenó una vez (una semilla). Las imágenes se redujeron una sola vez
+a 1024~px de lado mayor, con sus recuadros. Para la prueba externa, que tiene pocos ejemplos,
+se reportan intervalos de confianza del 95\pct\ de Wilson.
 
 \subsection{Detectores}
 Se compararon YOLO11-s, YOLO11-m \cite{jocher2024yolo11} y RT-DETR-L \cite{zhao2024detrs},
-entrenados con Ultralytics a 1280~px, y Faster R-CNN con ResNet-50-FPN v2 \cite{ren2015faster}
-de torchvision \cite{paszke2019pytorch} a 1333~px. Todos partieron de pesos preentrenados en
-COCO. Los modelos de Ultralytics se entrenaron hasta 150 épocas con parada temprana (paciencia
-de 40 épocas), tasa de aprendizaje con decaimiento coseno, volteos horizontales y verticales,
-variaciones de color y escala, y sin rotación libre, que agranda los recuadros de objetos
-redondos. Faster R-CNN se entrenó 36 épocas con SGD (tasa 0,02, momento 0,9), calentamiento y
-decaimiento coseno, con los mismos volteos y variaciones de color. Para medir el efecto de la
-resolución, YOLO11-s también se entrenó a 640~px. En la rama de helmintos se entrenaron los
-mismos cuatro detectores con la misma configuración, a \verificar{640}~px, ya que los huevos
-son considerablemente más grandes que los quistes de protozoos.
+entrenados con Ultralytics, y Faster R-CNN con ResNet-50-FPN v2 \cite{ren2015faster} de
+torchvision \cite{paszke2019pytorch}. Todos partieron de pesos preentrenados en COCO. En
+protozoos, los modelos de Ultralytics se entrenaron a 1280~px hasta 150 épocas con parada
+temprana (paciencia de 40), tasa de aprendizaje con decaimiento coseno, volteos horizontales y
+verticales y variaciones de color y escala, sin rotación libre (que agranda los recuadros de
+objetos redondos); Faster R-CNN se entrenó a 1333~px durante 36 épocas con SGD (tasa 0,02,
+momento 0,9), calentamiento y decaimiento coseno. Para medir el efecto de la resolución,
+YOLO11-s también se entrenó a 640~px. En helmintos, cuyos huevos ocupan una fracción mucho
+mayor del campo, todos los detectores se entrenaron a 640~px: los de Ultralytics hasta 100
+épocas (paciencia de 40) y Faster R-CNN durante 12 épocas (unas 12\,000 iteraciones).
 
-\subsection{Clasificadores y clase fondo}
-Para el modo manual de la herramienta y para un posible esquema de dos etapas se entrenaron
-clasificadores sobre recortes. Cada recuadro anotado se recortó con un margen del 15~\% por
-lado. Se generaron además dos tipos de recortes de fondo: \emph{aleatorios}, tomados en zonas
-del campo sin parásitos (tres por imagen), y \emph{difíciles}, correspondientes a detecciones
-de YOLO11-s (confianza $\geq 0{,}3$) que no coinciden con ningún parásito anotado
-(IoU $<0{,}1$), obtenidas con predicciones fuera de partición. Cada recorte hereda la partición
-de su imagen.
+\subsection{Clasificadores, clase fondo y calibración}
+Se entrenaron clasificadores sobre recortes para el modo manual de la herramienta. Cada
+recuadro se recortó en forma cuadrada con un margen del 15\pct\ por lado y se guardó a
+384~px. Se generaron además recortes de \emph{fondo aleatorio}, tomados en zonas del campo sin
+parásitos, y, en protozoos, recortes de \emph{fondo difícil}: detecciones de YOLO11-s
+(confianza $\geq 0{,}3$) que no coinciden con ningún parásito anotado (IoU $<0{,}1$), obtenidas
+con predicciones fuera de partición. Cada recorte hereda la partición de su imagen.
 
 Se compararon ResNet-50 \cite{he2016deep}, EfficientNetV2-S \cite{tan2021efficientnetv2},
 ConvNeXt-T \cite{liu2022convnet} y ViT-S/16 \cite{dosovitskiy2021image}, preentrenados y
-ajustados con la biblioteca timm \cite{wightman2019timm}, con ocho clases (siete especies y
-fondo aleatorio). Se usaron \verificar{50} épocas, AdamW, decaimiento coseno, suavizado de
-etiquetas de 0,1 y muestreo balanceado por clase; se conservó la época con mejor F1 macro en
-la validación interna. Para estudiar la clase fondo se entrenó ConvNeXt-T en dos variantes
-adicionales: sin clase fondo (como la versión inicial de la herramienta) y con fondo difícil.
-Todas las variantes se evaluaron sobre el mismo conjunto de prueba, que incluye parásitos,
-fondo aleatorio y fondo difícil. En helmintos se entrenaron los mismos cuatro clasificadores,
-con once especies más la clase fondo.
+ajustados con timm \cite{wightman2019timm}, con las especies de la rama más la clase fondo
+aleatorio. Se usaron 50 épocas sin parada temprana, AdamW (tasa $2\times10^{-4}$, decaimiento
+de pesos 0,05), decaimiento coseno, suavizado de etiquetas de 0,1, muestreo balanceado por
+clase y aumentos de recorte aleatorio, rotaciones de 90°, volteos, color y desenfoque; se
+conservó la época con mejor F1 macro en la validación interna. La confianza se calibró con
+escalado de temperatura \cite{guo2017calibration} ajustado en la validación interna. Para
+estudiar la clase fondo en protozoos, ConvNeXt-T se entrenó en dos variantes adicionales: sin
+clase fondo y con fondo difícil. Todas las variantes se evaluaron sobre la misma prueba, que
+incluye parásitos, fondo aleatorio y fondo difícil.
 
 \subsection{Métricas}
-Los detectores se evaluaron con una misma implementación basada en pycocotools: mAP@0.5,
+Los detectores se evaluaron con una única implementación basada en pycocotools: mAP@0.5,
 mAP@0.5:0.95, AP@0.5 por especie y \emph{mAP sin especie}, que trata todas las detecciones como
 una sola clase y mide si el parásito se encontró aunque la especie sea incorrecta. Con el
 umbral que maximiza el F1 en la validación interna se calcularon precisión, sensibilidad y F1
 por objeto (IoU $\geq 0{,}5$), y, en los campos negativos, la especificidad por imagen (campos
-sin ninguna detección) y los falsos positivos por imagen. El tiempo de inferencia se midió en
-CPU \completar{modelo de CPU}.
+sin ninguna detección) y los falsos positivos por imagen. Para la especie no vista se
+contabilizó la fracción de larvas sin detección y la fracción asignada a una especie conocida.
+El tiempo de inferencia se midió en CPU \completar{modelo de CPU usado en las mediciones}.
 Los clasificadores se evaluaron con exactitud y F1 macro sobre los recortes de parásitos, con
-la sensibilidad (recortes de parásito aceptados) y la especificidad sobre fondo aleatorio y
-difícil (recortes rechazados) a umbrales de confianza de 50~\% y 95~\%, y con el error de
-calibración esperado (ECE) \cite{naeini2015ece}.
+la sensibilidad (recortes de parásito aceptados) y la especificidad sobre fondo (recortes
+rechazados) a umbrales de confianza de 50 y 95\pct, y con el error de calibración esperado
+(ECE) \cite{naeini2015ece}.
 
 \subsection{La herramienta ParasiTech}
 ParasiTech es una aplicación web desarrollada con Streamlit \cite{streamlit} que se ejecuta en
-CPU (Fig.~\ref{fig:app}). Al cargar una fotografía, detecta automáticamente el campo circular
-del ocular y elimina el área que lo rodea. El usuario elige el tipo de parásito
-(protozoo o helminto), lo que determina los modelos que se usan. En el \emph{modo automático}, el detector localiza
-y clasifica las estructuras; en el \emph{modo manual}, el usuario marca las regiones y el
-clasificador las identifica. El usuario puede quitar o incluir regiones y ajustar el umbral de
-confianza (95~\% por defecto). La herramienta genera una imagen anotada en resolución original,
-con recuadros numerados, una leyenda con el nombre científico de cada hallazgo y un aviso de
-que el resultado debe ser confirmado por personal experto, además de un reporte en CSV.
-\completar{actualizar con los modelos integrados: YOLO11-s para el modo automático y el clasificador elegido para el modo manual}.
-El código está disponible en \completar{URL del repositorio}.
+CPU (Figs.~\ref{fig:flujo} y \ref{fig:app}). Al cargar una fotografía, detecta el campo
+circular del ocular y elimina el área que lo rodea. El usuario elige el tipo de parásito
+(protozoo o helminto), lo que determina los modelos: YOLO11-s a 1280~px y ViT-S/16 para
+protozoos, y Faster R-CNN y ResNet-50 para helmintos (la elección se justifica en la
+Sección~\ref{sec:eleccion}). En el \emph{modo automático}, el detector localiza y clasifica
+las estructuras; se aplica una supresión de no máximos sin distinción de especie (IoU 0,5)
+para evitar recuadros duplicados con especies distintas. En el \emph{modo manual}, el usuario
+marca las regiones y el clasificador las identifica a partir de un recorte cuadrado con el
+mismo margen del 15\pct\ usado en el entrenamiento; si la clase más probable es fondo, la región
+se descarta y se informa la especie más probable. El usuario puede quitar o incluir regiones y
+ajustar dos umbrales independientes, porque las puntuaciones del detector y las
+probabilidades del clasificador no están en la misma escala: 50\pct\ para el detector y
+95\pct\ para el clasificador por defecto. Cada resultado se acompaña de un nivel de confianza
+(alta $\geq 80$\pct, media 60--80\pct, baja $<60$\pct). La herramienta genera una imagen anotada
+en resolución original, con recuadros numerados, una leyenda con el nombre científico y un aviso
+de que el resultado debe ser confirmado por personal experto (Fig.~\ref{fig:salida}), además de
+un reporte en CSV. Los pesos se descargan de un repositorio de Hugging Face al iniciar. El
+código está disponible en \url{https://github.com/dromu/parasitech2}
+\verificar{que el repositorio sea público; añadir la URL de la aplicación}.
 
 \begin{figure}[!t]
 \centering
-\figura{5.2cm}{[COMPLETAR: captura de la interfaz de ParasiTech con un análisis y la imagen de salida]}
-\caption{Interfaz de ParasiTech: imagen de entrada con el campo del ocular recortado,
-regiones detectadas, resultados por región y descarga del reporte.}
+\begin{tikzpicture}[
+  node distance=3.2mm and 3mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize,
+              minimum height=7mm, text width=#1, fill=white},
+  box/.default=24mm,
+  arr/.style={-{Stealth[length=1.6mm]}, thick}]
+\node[box=30mm, fill=gray!10] (in) {Fotografía por ocular\\(teléfono inteligente)};
+\node[box=30mm, below=of in] (seg) {Recorte automático del\\campo circular del ocular};
+\node[box=30mm, below=of seg] (sel) {Tipo de parásito:\\protozoo o helminto};
+\node[box, below left=4mm and -8mm of sel] (det) {\textbf{Automático}\\Detector (YOLO11-s /\\Faster R-CNN) + NMS\\sin especie};
+\node[box, below right=4mm and -8mm of sel] (man) {\textbf{Manual}\\Regiones del usuario\\$\rightarrow$ recorte 15\pct\\$\rightarrow$ clasificador + fondo};
+\node[box=46mm, below=16mm of sel] (thr) {Umbrales (detector 50\pct, clasificador 95\pct),\\niveles de confianza y revisión del usuario};
+\node[box=46mm, below=of thr, fill=gray!10] (out) {Imagen anotada en alta resolución\\y reporte CSV para confirmación experta};
+\draw[arr] (in) -- (seg); \draw[arr] (seg) -- (sel);
+\draw[arr] (sel) -| (det); \draw[arr] (sel) -| (man);
+\draw[arr] (det) |- (thr); \draw[arr] (man) |- (thr);
+\draw[arr] (thr) -- (out);
+\end{tikzpicture}
+\caption{Flujo de análisis de ParasiTech. Los modelos se eligen según el tipo de parásito:
+YOLO11-s y ViT-S/16 para protozoos; Faster R-CNN y ResNet-50 para helmintos.}
+\label{fig:flujo}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig_interfaz.png}
+\caption{Interfaz de ParasiTech en modo automático sobre un campo con quistes de
+\esp{Giardia intestinalis}: opciones de análisis, tarjeta de resultado con nivel de confianza,
+imagen de salida y resumen del reporte.}
 \label{fig:app}
 \end{figure}
 
 % -----------------------------------------------------------------------------
 \section{Resultados}
 
-\subsection{Comparación de detectores}
+\subsection{Protozoos: comparación de detectores}
 La Tabla~\ref{tab:det} resume los detectores. YOLO11-m, YOLO11-s y RT-DETR-L obtuvieron un
-mAP@0.5 de 68,5--69,2~\%, con diferencias menores que la variación entre particiones.
-Faster R-CNN quedó por debajo en todas las métricas y fue el más lento (3,07~s por imagen en
-CPU). Los modelos YOLO produjeron menos falsos positivos en los campos negativos
+mAP@0.5 de 68,5--69,2\pct, con diferencias menores que la variación entre particiones.
+Faster R-CNN quedó por debajo en casi todas las métricas y fue el más lento (3,07~s por imagen
+en CPU). Los modelos YOLO produjeron menos falsos positivos en los campos negativos
 (0,09--0,11 por imagen) que RT-DETR-L (0,20) y Faster R-CNN (0,24). YOLO11-s ofreció el mejor
-compromiso: el mismo mAP que YOLO11-m dentro de la variación, la menor desviación entre
-particiones y 2,3 veces menos tiempo de inferencia.
-\completar{prueba estadística pareada entre modelos (p. ej. bootstrap por imagen)}.
+compromiso: un mAP equivalente al de YOLO11-m dentro de la variación, la menor desviación entre
+particiones en mAP@0.5:0.95 y 2,3 veces menos tiempo de inferencia.
 
 \begin{table*}[!t]
 \centering
@@ -311,18 +393,18 @@ YOLO11-s (640)       & 61,7 $\pm$ 4,3 & 37,8 $\pm$ 2,9 & 66,5 $\pm$ 2,3 & 63,0 $
 \end{tabular}
 \end{table*}
 
-\subsection{Desempeño por especie y efecto de la resolución}
+\subsection{Protozoos: desempeño por especie y resolución}
 La Tabla~\ref{tab:clase} muestra el AP@0.5 por especie. \esp{Entamoeba coli},
-\esp{Chilomastix mesnili} y \esp{Endolimax nana} superaron el 77~\% con los mejores modelos,
-pese a que \esp{E.~nana} es la especie más pequeña. Las especies más difíciles fueron
-\esp{E.~hartmanni} (41--48~\%) y \esp{Blastocystis} spp. (45--54~\%), esta última a pesar de ser
+\esp{Chilomastix mesnili} y \esp{Endolimax nana} superaron el 77\pct\ con los mejores modelos,
+pese a que \esp{E.~nana} es la especie más pequeña. Las más difíciles fueron
+\esp{E.~hartmanni} (41--48\pct) y \esp{Blastocystis} spp. (45--54\pct), esta última pese a ser
 la más numerosa. Reducir la resolución de 1280 a 640~px bajó el mAP@0.5 de YOLO11-s en
-7~puntos; el efecto fue mayor en \esp{Iodamoeba bütschlii} (de 65,3 a 39,4~\%) y
-\esp{E.~nana} (de 78,5 a 70,9~\%).
+7~puntos; el efecto fue mayor en \esp{Iodamoeba bütschlii} (de 65,3 a 39,4\pct) y
+\esp{E.~nana} (de 78,5 a 70,9\pct).
 
 \begin{table}[!t]
 \centering
-\caption{AP@0.5 por especie (\%, media de cinco particiones).}
+\caption{Protozoos: AP@0.5 por especie (\%, media de cinco particiones).}
 \label{tab:clase}
 \setlength{\tabcolsep}{2.9pt}
 \begin{tabular}{lccccc}
@@ -341,165 +423,293 @@ Especie & \multicolumn{2}{c}{YOLO11-s} & YOLO11-m & RT-DETR & F. R-CNN \\
 \end{tabular}
 \end{table}
 
-\subsection{Clasificadores y clase fondo}
-Sobre los recortes de parásitos, los cuatro clasificadores identificaron la especie con una
-exactitud de 91--93~\% y un F1 macro de 89--91~\% (Tabla~\ref{tab:cls}), sin diferencias
-claras entre arquitecturas. ViT-S fue el más rápido en CPU (24~ms por recorte).
+\subsection{Protozoos: clasificadores y clase fondo}
+Sobre los recortes de parásitos, los clasificadores identificaron la especie con una exactitud
+de 91--93\pct\ y un F1 macro de 89--91\pct\ (Tabla~\ref{tab:cls}), sin diferencias claras entre
+arquitecturas. ViT-S/16 fue el más rápido en CPU (24~ms por recorte). Sin calibrar, los
+modelos con fondo tuvieron un ECE de 4--5\pct; el escalado de temperatura lo elevó a
+10,8--11,7\pct, mientras que en el modelo sin fondo lo redujo de 8,2 a 3,8\pct. La causa se
+analiza en la Sección~\ref{sec:discusion}.
 
 \begin{table}[!t]
 \centering
-\caption{Clasificadores: identificación de la especie sobre recortes de parásitos
-(\%, media $\pm$ desviación estándar en cinco particiones).}
+\caption{Protozoos: identificación de la especie sobre recortes de parásitos (\%, media
+$\pm$ desviación estándar en cinco particiones). ECE sobre toda la prueba, sin calibrar y con
+escalado de temperatura.}
 \label{tab:cls}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lcccc}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}
 \toprule
-Modelo & Exactitud & F1 macro & ECE & ms/recorte \\
+Modelo & Exactitud & F1 macro & ECE & ECE cal. & ms \\
 \midrule
-ConvNeXt-T, sin fondo  & 93,0 $\pm$ 1,4 & 91,1 $\pm$ 1,7 & 8,2 $\pm$ 0,7 & 29 \\
-EfficientNetV2-S       & 92,2 $\pm$ 1,2 & 90,7 $\pm$ 2,3 & 4,1 $\pm$ 1,6 & 67 \\
-ViT-S/16               & 91,9 $\pm$ 1,5 & 90,3 $\pm$ 2,1 & 4,9 $\pm$ 2,7 & 24 \\
-ConvNeXt-T             & 91,8 $\pm$ 2,2 & 89,3 $\pm$ 2,8 & 4,5 $\pm$ 2,8 & 31 \\
-ConvNeXt-T, fondo difícil & 88,3 $\pm$ 3,7 & 89,2 $\pm$ 3,1 & 5,1 $\pm$ 1,6 & 30 \\
-ResNet-50              & 90,9 $\pm$ 1,6 & 88,9 $\pm$ 2,1 & 4,2 $\pm$ 2,8 & 33 \\
+ConvNeXt-T, sin fondo     & 93,0 $\pm$ 1,4 & 91,1 $\pm$ 1,7 & 8,2 & 3,8 & 29 \\
+EfficientNetV2-S          & 92,2 $\pm$ 1,2 & 90,7 $\pm$ 2,3 & 4,1 & 10,8 & 67 \\
+ViT-S/16                  & 91,9 $\pm$ 1,5 & 90,3 $\pm$ 2,1 & 4,9 & 11,7 & 24 \\
+ConvNeXt-T                & 91,8 $\pm$ 2,2 & 89,3 $\pm$ 2,8 & 4,5 & 11,3 & 31 \\
+ConvNeXt-T, fondo difícil & 88,3 $\pm$ 3,7 & 89,2 $\pm$ 3,1 & 5,1 & 5,3 & 30 \\
+ResNet-50                 & 90,9 $\pm$ 1,6 & 88,9 $\pm$ 2,1 & 4,2 & 11,2 & 33 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La Tabla~\ref{tab:fondo} muestra el compromiso entre aceptar parásitos y rechazar fondo.
-Los modelos con fondo aleatorio rechazaron casi todo el fondo aleatorio, pero solo el
-1,5--4,5~\% del fondo difícil con un umbral de 50~\% y el 11--23~\% con un umbral de 95~\%.
-El modelo sin clase fondo se comportó de forma similar con el fondo difícil y rechazó apenas
-el 57~\% del fondo aleatorio con un umbral de 95~\%. Entrenar con fondo difícil elevó su
-rechazo al 85~\% con un umbral de 95~\%, pero a costa de aceptar solo el 20~\% de los parásitos:
-ningún umbral separó bien ambos grupos.
-\verificar{valores de esta tabla a recalcular con la calibración ajustada sobre una validación con la misma composición que la prueba}
+La Tabla~\ref{tab:fondo} muestra el compromiso entre aceptar parásitos y rechazar fondo, con
+las probabilidades calibradas que usa la herramienta. Los modelos con fondo aleatorio
+rechazaron casi todo el fondo aleatorio, pero solo el 1,5--4,5\pct\ del fondo difícil con un
+umbral de 50\pct\ y el 11--23\pct\ con 95\pct. El modelo sin clase fondo se comportó de forma
+similar ante el fondo difícil y rechazó apenas el 57\pct\ del fondo aleatorio con 95\pct.
+Entrenar con fondo difícil elevó el rechazo de ese fondo al 85\pct\ con 95\pct, pero a costa de
+aceptar solo el 20\pct\ de los parásitos: ningún umbral separó bien ambos grupos. Con el umbral
+por defecto de la herramienta (95\pct), ViT-S/16 aceptó el 89,4\pct\ de los parásitos, la mayor
+sensibilidad entre los modelos con fondo.
 
 \begin{table}[!t]
 \centering
-\caption{Sensibilidad sobre parásitos y especificidad sobre fondo aleatorio y difícil
-según el umbral de confianza (\%, media de cinco particiones).}
+\caption{Protozoos: sensibilidad sobre parásitos y especificidad sobre fondo aleatorio y
+difícil según el umbral de confianza (\%, media de cinco particiones, probabilidades calibradas).}
 \label{tab:fondo}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
 \begin{tabular}{lcccccc}
 \toprule
-& \multicolumn{3}{c}{Umbral 50~\%} & \multicolumn{3}{c}{Umbral 95~\%} \\
+& \multicolumn{3}{c}{Umbral 50\pct} & \multicolumn{3}{c}{Umbral 95\pct} \\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Modelo & Sens. & Aleat. & Difícil & Sens. & Aleat. & Difícil \\
 \midrule
-ConvNeXt-T sin fondo & 99,2 &  6,8 &  1,8 & 80,9 &  57,0 & 22,5 \\
+ConvNeXt-T sin fondo    & 99,2 &  6,8 &  1,8 & 80,9 &  57,0 & 22,5 \\
 EfficientNetV2-S        & 97,5 & 99,3 &  3,4 & 82,7 & 100,0 & 22,5 \\
 ViT-S/16                & 98,9 & 99,3 &  1,5 & 89,4 &  99,8 & 11,2 \\
 ConvNeXt-T              & 99,3 & 99,2 &  2,3 & 87,8 &  99,7 & 19,1 \\
 ResNet-50               & 97,8 & 98,9 &  4,5 & 85,5 &  99,8 & 19,7 \\
-ConvNeXt-T f. difícil & 91,8 & 99,7 & 16,5 & 20,3 & 100,0 & 85,2 \\
+ConvNeXt-T f. difícil   & 91,8 & 99,7 & 16,5 & 20,3 & 100,0 & 85,2 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Rama de helmintos}
-La Tabla~\ref{tab:helm} resume los detectores de helmintos en la prueba de
-Chula-ParasiteEgg-11 y en la prueba externa con fotografías por ocular de ParasitoBank.
-\completar{describir: (a) mAP en Chula-ParasiteEgg-11 y diferencias entre detectores; (b) caída de desempeño en la prueba externa, por especie (\esp{A. lumbricoides} con 57 huevos concentra la evaluación; \esp{Taenia} y \esp{T. trichiura}, con 5 y 10, tienen intervalos amplios); (c) qué ocurre con las 17 larvas de \esp{S. stercoralis}: porcentaje sin detección frente a porcentaje asignado a otra especie y con qué confianza}.
+\subsection{Helmintos: prueba en Chula-ParasiteEgg-11}
+En la prueba oficial (Tabla~\ref{tab:helm_chula}), los cuatro detectores superaron el 92\pct\
+de mAP@0.5 y el 98,6\pct\ de mAP sin especie. Faster R-CNN obtuvo los mejores valores en
+mAP@0.5 (98,5\pct), mAP@0.5:0.95 (89,9\pct) y F1 (94,1\pct). La diferencia entre el mAP sin
+especie y el mAP por especie fue de 0,2 puntos en Faster R-CNN, pero de 3 a 6 puntos en los
+modelos de Ultralytics, que confundieron más especies entre sí. En los campos negativos de
+ParasitoBank, YOLO11-s fue el más específico (93,1\pct, 0,07 falsos positivos por imagen) y
+RT-DETR-L el menos (73,3\pct, 0,29). YOLO11-s fue el más rápido (0,04~s por imagen) y Faster
+R-CNN el más lento (0,98~s).
 
 \begin{table*}[!t]
 \centering
-\caption{Detectores en la rama de helmintos: prueba en Chula-ParasiteEgg-11 y prueba externa
-en fotografías por ocular de ParasitoBank (\%, media $\pm$ desviación estándar en
-\verificar{tres} semillas). Sens.: sensibilidad por objeto con el umbral elegido en la validación interna.}
-\label{tab:helm}
+\caption{Detectores de helmintos en la prueba oficial de Chula-ParasiteEgg-11 (2200 imágenes,
+\%). Neg.: campos de ParasitoBank sin helmintos. Entrenamiento a 640~px, una semilla.}
+\label{tab:helm_chula}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lcccccccc}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccccc}
 \toprule
-& \multicolumn{3}{c}{Chula-ParasiteEgg-11 (prueba)} & \multicolumn{4}{c}{ParasitoBank (prueba externa)} & \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-8}
-Modelo & mAP@0.5 & mAP@.5:.95 & F1 & Sens. global & AP@0.5 \esp{A. lumbr.} & Sens. \esp{Taenia} & Sens. \esp{T. trichiura} & s/img CPU \\
+Modelo & mAP@0.5 & mAP@.5:.95 & mAP sin esp. & Precisión & Sensib. & F1 &
+Espec. neg. & FP/img neg. & s/img CPU \\
 \midrule
-YOLO11-s     & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
-YOLO11-m     & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
-RT-DETR-L    & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
-Faster R-CNN & \pend & \pend & \pend & \pend & \pend & \pend & \pend & \pend \\
+Faster R-CNN & \textbf{98,5} & \textbf{89,9} & 98,7 & \textbf{94,4} & \textbf{93,9} & \textbf{94,1} & 89,0 & 0,117 & 0,983 \\
+RT-DETR-L    & 95,6 & 86,6 & 98,6 & 88,2 & 91,9 & 90,0 & 73,3 & 0,290 & 0,211 \\
+YOLO11-m     & 93,0 & 87,4 & \textbf{98,9} & 92,7 & 91,6 & 92,2 & 84,2 & 0,165 & 0,087 \\
+YOLO11-s     & 92,7 & 86,5 & 98,8 & 94,3 & 88,9 & 91,5 & \textbf{93,1} & \textbf{0,071} & \textbf{0,037} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\completar{tabla corta de clasificadores de helmintos (exactitud y F1 macro en Chula-ParasiteEgg-11 y exactitud en los recortes externos de ParasitoBank)}.
+\subsection{Helmintos: prueba externa y especie no vista}
+En las fotografías por ocular de ParasitoBank el desempeño cayó de forma marcada
+(Tabla~\ref{tab:helm_ext}). La sensibilidad global, con el umbral elegido en la validación
+interna, fue del 48,6\pct\ (35 de 72 huevos; IC95\pct: 37,4--59,9) con Faster R-CNN y del
+26--35\pct\ con los demás detectores. \esp{A.~lumbricoides}, con 57 huevos, concentra la
+evaluación: Faster R-CNN detectó el 56,1\pct\ (IC95\pct: 43,3--68,2), frente al 24,6--35,1\pct\
+de los demás. \esp{T.~trichiura} fue la especie más afectada (10--20\pct\ de sensibilidad,
+AP@0.5 de 2,7--15,8\pct), y \esp{Taenia}, con solo cinco huevos, mostró resultados variables.
+RT-DETR-L obtuvo el mayor mAP@0.5 externo (43,4\pct), impulsado por el AP de \esp{Taenia},
+pero con menor sensibilidad que Faster R-CNN con su umbral de operación.
+
+Ante las 17 larvas de \esp{S.~stercoralis}, los modelos de Ultralytics no generaron ninguna
+detección, y Faster R-CNN y RT-DETR-L no detectaron 15 de ellas (88,2\pct; IC95\pct:
+65,7--96,7) y asignaron las otras dos a una especie conocida, con una confianza media del 91 y
+el 80\pct\ respectivamente.
+
+\begin{table*}[!t]
+\centering
+\caption{Detectores de helmintos en la prueba externa con fotografías por ocular de
+ParasitoBank (72 huevos: 57 de \esp{A.~lumbricoides}, 5 de \esp{Taenia} y 10 de
+\esp{T.~trichiura}) y ante 17 larvas de \esp{S.~stercoralis}, especie no vista (\%). Sens.:
+sensibilidad por objeto con el umbral de la validación interna; entre corchetes, IC95\pct\ de
+Wilson. Conf.: confianza media de las larvas asignadas a otra especie.}
+\label{tab:helm_ext}
+\footnotesize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{lcccccccccccc}
+\toprule
+& \multicolumn{3}{c}{Global} & \multicolumn{3}{c}{AP@0.5} & \multicolumn{3}{c}{Sensibilidad} & \multicolumn{3}{c}{\esp{S. stercoralis} (no vista)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Modelo & mAP@0.5 & Sens. [IC95] & F1 & \esp{Ascaris} & \esp{Taenia} & \esp{Trichuris} &
+\esp{Ascaris} & \esp{Taenia} & \esp{Trichuris} & Sin det. & Otra esp. & Conf. \\
+\midrule
+Faster R-CNN & 29,6 & \textbf{48,6} [37,4--59,9] & \textbf{52,6} & \textbf{63,1} & 20,3 & 5,4 & \textbf{56,1} & 40,0 & 10,0 & 88,2 & 11,8 & 91,3 \\
+RT-DETR-L    & \textbf{43,4} & 34,7 [24,8--46,2] & 44,6 & 39,0 & \textbf{75,4} & 15,7 & 35,1 & 60,0 & 20,0 & 88,2 & 11,8 & 80,4 \\
+YOLO11-m     & 31,8 & 29,2 [19,9--40,5] & 41,2 & 32,4 & 60,4 & 2,7  & 29,8 & 60,0 & 10,0 & 100 & 0 & -- \\
+YOLO11-s     & 34,8 & 26,4 [17,6--37,6] & 36,5 & 33,1 & 55,4 & 15,8 & 24,6 & 60,0 & 20,0 & 100 & 0 & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Helmintos: clasificadores}
+En los recortes de Chula-ParasiteEgg-11 (Tabla~\ref{tab:helm_cls}), los clasificadores
+alcanzaron una exactitud de 93,6--96,5\pct\ y un F1 macro de 95,0--97,0\pct, con
+EfficientNetV2-S en primer lugar. Con un umbral de 95\pct, aceptaron el 94--98\pct\ de los
+huevos y rechazaron el 99,9--100\pct\ del fondo aleatorio. Aquí el escalado de temperatura
+redujo el ECE de 8--9\pct\ a 2--3\pct. En los recortes externos de ParasitoBank, en cambio, la
+exactitud cayó a 48,6--59,7\pct; ResNet-50 obtuvo el mejor valor (59,7\pct; IC95\pct:
+48,2--70,3). Las larvas de \esp{S.~stercoralis} se clasificaron como fondo en el
+88--94\pct\ de los casos, y solo EfficientNetV2-S aceptó alguna (11,8\pct) como especie
+conocida con un umbral de 95\pct.
+
+\begin{table*}[!t]
+\centering
+\caption{Clasificadores de helmintos (11 especies + fondo, \%). Chula: prueba oficial.
+Sens.@95: recortes de huevo aceptados con un umbral de 95\pct; Corr.@95: aceptados y con la especie
+correcta; Esp.@95: fondo aleatorio rechazado. ECE sin calibrar $\rightarrow$ calibrado.
+Externa: recortes de los 72 huevos de ParasitoBank. \esp{S.~stercoralis}: 17 larvas.}
+\label{tab:helm_cls}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{lccccccccccc}
+\toprule
+& \multicolumn{7}{c}{Chula-ParasiteEgg-11 (prueba)} & \multicolumn{2}{c}{Externa (ParasitoBank)} & \multicolumn{2}{c}{\esp{S. stercoralis}} \\
+\cmidrule(lr){2-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Modelo & Exactitud & F1 macro & Sens.@95 & Corr.@95 & Esp.@95 & ECE & ms &
+Exactitud [IC95] & Sens.@95 & Como fondo & Aceptada@95 \\
+\midrule
+EfficientNetV2-S & \textbf{96,5} & \textbf{97,0} & \textbf{97,8} & \textbf{95,9} & 99,9 & 8,6 $\rightarrow$ 1,7 & 58 & 48,6 [37,4--59,9] & 55,6 & 88,2 & 11,8 \\
+ConvNeXt-T       & 95,1 & 96,3 & 95,3 & 94,0 & 100 & 8,3 $\rightarrow$ 2,1 & 31 & 55,6 [44,1--66,5] & 56,9 & \textbf{94,1} & \textbf{0} \\
+ResNet-50        & 95,4 & 96,0 & 96,2 & 94,1 & 100 & 8,7 $\rightarrow$ 2,0 & \textbf{27} & \textbf{59,7} [48,2--70,3] & \textbf{61,1} & \textbf{94,1} & \textbf{0} \\
+ViT-S/16         & 93,6 & 95,0 & 94,4 & 92,1 & 100 & 8,0 $\rightarrow$ 2,9 & \textbf{27} & 54,2 [42,7--65,2] & 56,9 & 88,2 & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \subsection{Herramienta}
-\completar{tiempo total de análisis de una imagen en la herramienta (recorte del ocular + detección + reporte) en el servidor sin GPU; ejemplo de imagen de salida (Fig.~\ref{fig:salida})}.
+En un servidor sin GPU (4 núcleos virtuales Intel Xeon a 2,3~GHz), el primer análisis de una
+sesión tardó unos 9~s, por la carga de los modelos; los siguientes tardaron unos 0,4~s en
+protozoos y 1,5--2,2~s en helmintos, a lo que se suman el recorte del ocular y la generación de
+la imagen de salida. La Fig.~\ref{fig:salida} muestra dos ejemplos de la imagen de salida.
+\completar{si es posible, añadir una evaluación cualitativa de usuarios (bacteriólogos) o una comparación con observadores expertos en un conjunto de muestras}.
 
-\begin{figure}[!t]
+\begin{figure*}[!t]
 \centering
-\figura{5.2cm}{[COMPLETAR: imagen de salida de ParasiTech con recuadros numerados, leyenda con nombres científicos y aviso de apoyo diagnóstico]}
-\caption{Imagen de salida de ParasiTech: recuadros numerados sobre el campo en resolución
-original y leyenda inferior con la especie, la confianza y el aviso de confirmación experta.}
+\includegraphics[height=6.6cm]{fig_salida_protozoo.jpg}\hfill
+\includegraphics[height=6.6cm]{fig_salida_helminto.jpg}
+\caption{Imágenes de salida de ParasiTech en modo automático, con recuadros numerados,
+marca de agua y una banda inferior con la especie, la confianza y el aviso de confirmación
+experta. Izquierda: cuatro quistes de \esp{G.~intestinalis} (YOLO11-s, confianzas de 66 a
+89\pct). Derecha: dos huevos de \esp{T.~trichiura} (Faster R-CNN, 98 y 99,8\pct).}
 \label{fig:salida}
-\end{figure}
+\end{figure*}
 
 % -----------------------------------------------------------------------------
-\section{Discusión}
+\section{Discusión}\label{sec:discusion}
 
-\textbf{La dificultad está en separar el parásito del detritus.} Tres resultados apuntan en
-la misma dirección. Primero, el mAP sin especie supera al mAP por especie en solo 2--3~puntos
-para los mejores detectores: cuando el parásito se encuentra, casi siempre se asigna a la
-especie correcta. Segundo, los clasificadores identificaron la especie con más del 90~\% de
-exactitud. Tercero, las detecciones erróneas del detector resultaron muy difíciles de rechazar
-incluso para un clasificador dedicado. En consecuencia, un esquema de dos etapas con un
-clasificador de especie tiene poco margen de mejora frente al detector solo, y los esfuerzos
-deben orientarse a la separación parásito--detritus.
+\textbf{En protozoos, la dificultad está en separar el parásito del detritus.} Tres resultados
+apuntan en la misma dirección. Primero, el mAP sin especie supera al mAP por especie en solo
+2--3~puntos en los mejores detectores: cuando el parásito se encuentra, casi siempre se asigna
+a la especie correcta. Segundo, los clasificadores identificaron la especie con más del 90\pct\
+de exactitud. Tercero, las detecciones erróneas del detector resultaron muy difíciles de
+rechazar incluso para un clasificador dedicado. En consecuencia, un esquema de dos etapas con
+un clasificador de especie tiene poco margen de mejora frente al detector solo, y los
+esfuerzos deben orientarse a la separación parásito--detritus, por ejemplo con técnicas de
+preparación que reduzcan el detritus \cite{joao2023vetpet}.
 
 \textbf{El fondo aleatorio no representa el fondo real.} Los recortes de fondo aleatorio son
 fáciles de rechazar, pero no se parecen a los errores del detector. Entrenar con fondo difícil
-cambió el comportamiento del clasificador, que redujo su confianza tanto en el fondo difícil
-como en los parásitos, en lugar de separarlos. Una posible explicación, coherente con la
-experiencia durante la anotación, es que parte de esas detecciones correspondan a parásitos
-no anotados en el conjunto de datos; esto también reduciría la precisión medida de los
-detectores. Confirmarlo requiere una revisión experta de esas detecciones, que queda como
-trabajo futuro.
+redujo la confianza del clasificador tanto en el fondo difícil como en los parásitos, en lugar
+de separarlos. Una explicación posible, coherente con la experiencia durante la anotación, es
+que parte de esas detecciones correspondan a parásitos no anotados; esto también reduciría la
+precisión medida de los detectores. Confirmarlo requiere una revisión experta de esas
+detecciones, para la cual se desarrolló una herramienta de revisión que acompaña al código.
 
-\textbf{Especies difíciles y resolución.} \esp{E.~hartmanni} se distingue de otras amebas
-sobre todo por su tamaño, información que se pierde en parte al reescalar; \esp{Blastocystis}
-presenta una morfología muy variable y puede confundirse con levaduras o gotas de grasa
-\completar{referencia morfológica}. La mejora de 7~puntos al pasar de 640 a 1280~px, mayor en
-especies pequeñas o escasas, indica que la resolución es un factor determinante con imágenes
-tomadas por el ocular; estrategias de inferencia por mosaicos \cite{akyon2022sahi} son una
+\textbf{La resolución es determinante en protozoos.} \esp{E.~hartmanni} se distingue de otras
+amebas sobre todo por su tamaño, información que se pierde en parte al reescalar, y
+\esp{Blastocystis} presenta una morfología muy variable. La mejora de 7~puntos al pasar de 640 a
+1280~px, mayor en especies pequeñas o escasas, indica que conviene procesar las fotografías por
+ocular a la mayor resolución posible; la inferencia por mosaicos \cite{akyon2022sahi} es una
 extensión natural.
 
-\textbf{Generalización en helmintos.} \completar{discutir la diferencia entre el desempeño en Chula-ParasiteEgg-11 y en las fotografías por ocular (cambio de equipo, iluminación, tinción y escala) y el comportamiento ante \esp{S. stercoralis}, que no forma parte del entrenamiento: un sistema clínico debería indicar ``estructura no reconocida'' en lugar de asignar una especie conocida}.
+\textbf{El desempeño en Chula-ParasiteEgg-11 no se traslada a la captura por ocular.} Los
+detectores de helmintos alcanzaron valores cercanos a los publicados para ese conjunto
+\cite{xu2024yacnet,wan2025c2bnet}, pero perdieron entre 52 y 69 puntos de mAP@0.5 en
+fotografías por ocular. La pérdida es coherente con la reportada al cambiar de dispositivo de
+captura en preparaciones de Kato-Katz \cite{mohammed2025ood}, y aquí se suman otros cambios:
+el campo circular, la iluminación y el balance de color del teléfono, la escala relativa de
+los huevos y la técnica de preparación. El clasificador, que recibe recortes centrados en el
+huevo, también cayó a 49--60\pct\ de exactitud, lo que indica que el problema no es solo de
+localización sino de apariencia. Faster R-CNN fue el detector más robusto en sensibilidad, y
+su menor confusión entre especies en Chula sugiere que la arquitectura de dos etapas aprende
+representaciones de los huevos menos dependientes del dominio, aunque con una prueba externa
+de 72 huevos los intervalos de confianza se solapan entre modelos. Para \esp{Taenia} (5 huevos)
+y \esp{T.~trichiura} (10) los resultados son solo indicativos.
 
-\textbf{Elección para la herramienta.} Se integró YOLO11-s a 1280~px por su equilibrio entre
-mAP, estabilidad entre particiones, pocos falsos positivos en campos negativos y tiempo en CPU
-(0,25~s por imagen), adecuado para un servidor sin GPU.
-\completar{clasificador elegido para el modo manual y su justificación}.
+\textbf{Especies no vistas.} Ante \esp{S.~stercoralis}, los modelos tendieron a ignorar la
+larva (88--100\pct\ sin detección) más que a asignarle una especie conocida. Para un sistema de
+apoyo es el error menos grave, pero sigue siendo un falso negativo clínicamente relevante. Que
+los clasificadores la asignaran a fondo con frecuencia sugiere usar esa salida, combinada con
+la confianza, para indicar ``estructura no reconocida'' en lugar de descartarla.
 
-\textbf{Limitaciones.} En protozoos, los resultados provienen de un único conjunto de datos
-y un único laboratorio, sin validación externa. En helmintos, la prueba externa tiene pocos
-ejemplos de \esp{Taenia} y \esp{T. trichiura}, y solo tres de las once especies del
-entrenamiento están representadas en ella. La evaluación es por objeto y por campo,
-no por muestra clínica, y no incluye una comparación con observadores expertos. Algunas
-especies tienen pocos ejemplos (\esp{I.~bütschlii}, 56 recuadros), lo que amplía la
-incertidumbre de sus resultados. La herramienta es de apoyo y sus resultados deben ser
+\textbf{La calibración depende de la composición de la validación.} En helmintos, donde la
+validación interna tiene la misma composición que la prueba, el escalado de temperatura redujo
+el ECE de 8--9 a 2--3\pct. En protozoos lo empeoró en los modelos con fondo, porque la validación
+contenía parásitos y fondo aleatorio, mientras que la prueba incluía además fondo difícil, en
+el que los modelos son confiadamente erróneos. Por ello, en la herramienta la confianza de los
+protozoos debe interpretarse como una puntuación relativa más que como una probabilidad, y los
+niveles alta, media y baja se presentan como una guía para la revisión, no como una
+probabilidad de acierto.
+
+\textbf{Elección de modelos para la herramienta.}\label{sec:eleccion} En protozoos se integró
+YOLO11-s a 1280~px por su equilibrio entre mAP, estabilidad entre particiones, pocos falsos
+positivos en campos negativos y tiempo en CPU (0,25~s por imagen), y ViT-S/16 como
+clasificador por su mayor sensibilidad con el umbral de 95\pct\ y su menor tiempo de
+inferencia. En ambos casos se usó el modelo de la primera partición, cuyo desempeño fue cercano
+a la media (F1 macro del clasificador de 90,7 frente a 90,3\pct). En helmintos se priorizó la
+generalización a fotografías por ocular sobre la velocidad: Faster R-CNN tuvo la mayor
+sensibilidad externa y el mejor desempeño en Chula, y ResNet-50 la mayor exactitud externa sin
+aceptar larvas de la especie no vista. Por la caída observada, la herramienta advierte al
+usuario que la sensibilidad para helmintos en este tipo de imágenes es menor.
+
+\textbf{Limitaciones.} En protozoos, los resultados provienen de un único conjunto de datos y
+un único laboratorio, sin validación externa. En helmintos, cada modelo se entrenó una sola
+vez, la prueba externa es pequeña y solo tres de las once especies del entrenamiento están
+representadas en ella. Las diferencias entre modelos dentro de la variación entre particiones
+o con intervalos solapados no deben interpretarse como significativas. La evaluación es por
+objeto y por campo, no por muestra clínica, y no incluye una comparación con observadores
+expertos. Algunas especies tienen pocos ejemplos (\esp{I.~bütschlii}, 56 recuadros), lo que
+amplía la incertidumbre de sus resultados. La herramienta es de apoyo y sus resultados deben ser
 confirmados por personal experto.
 
 % -----------------------------------------------------------------------------
 \section{Conclusiones}
-Se presentó ParasiTech, una herramienta web de apoyo al diagnóstico de protozoos intestinales
-a partir de fotografías tomadas con teléfono inteligente a través del ocular, junto con una
-comparación sistemática de detectores y clasificadores en dos ramas. En protozoos, los
-mejores detectores alcanzaron un mAP@0.5 cercano al 69~\% en siete especies, con YOLO11-s como
-la opción más equilibrada para uso en CPU. En helmintos, \completar{resultado principal en Chula-ParasiteEgg-11 y en la validación externa}. El análisis muestra que la principal dificultad no es identificar la especie,
-sino separar el parásito del detritus, que la resolución de entrada es determinante y que el
-fondo aleatorio no basta para entrenar el rechazo de falsas detecciones. Como trabajo futuro
-se plantean la revisión experta de las detecciones no anotadas, la validación en otros
-laboratorios para protozoos, la evaluación por muestra frente a observadores expertos y el
-manejo de especies no vistas en el entrenamiento.
+Se presentó ParasiTech, una herramienta web de apoyo al diagnóstico de parasitosis
+intestinales a partir de fotografías tomadas con teléfono inteligente a través del ocular, junto
+con una comparación sistemática de detectores y clasificadores en protozoos y helmintos. En
+protozoos, los mejores detectores alcanzaron un mAP@0.5 cercano al 69\pct\ en siete especies,
+con YOLO11-s como la opción más equilibrada para uso en CPU; la principal dificultad no es
+identificar la especie, sino separar el parásito del detritus, y la resolución de entrada es
+determinante. En helmintos, los detectores superaron el 92\pct\ de mAP@0.5 en
+Chula-ParasiteEgg-11, pero su sensibilidad en fotografías por ocular de otro laboratorio no
+superó el 49\pct, y una especie no vista fue ignorada en la mayoría de los casos. Estos
+resultados indican que los modelos entrenados con conjuntos públicos deben validarse en el
+dominio de captura donde se usarán antes de llevarse a la práctica. Como trabajo futuro se
+plantean la adaptación al dominio de captura por ocular con imágenes propias de helmintos, la
+revisión experta de las detecciones no anotadas, la validación en otros laboratorios, la
+evaluación por muestra frente a observadores expertos y la detección explícita de estructuras
+no reconocidas.
 
 \section*{Agradecimientos}
 Este trabajo fue financiado por la ``Implementación del Proyecto Jóvenes Investigadores e
-Innovadores en el Departamento del Cauca'', BPIN 2020000100043.
-\completar{otros agradecimientos}.
+Innovadores en el Departamento del Cauca'', BPIN 2020000100043. Los autores agradecen a los
+creadores de Chula-ParasiteEgg-11 por poner a disposición el conjunto de datos.
 
 \bibliographystyle{IEEEtran}
 \bibliography{referencias}

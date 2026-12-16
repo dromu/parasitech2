@@ -29,7 +29,7 @@ DEFAULT_DET_CONF = 50        # confianza mínima del detector (su escala no es u
 BOX_COLOR = "#E0115F"
 PREVIEW_SIDE = 1600          # vista previa en pantalla; la descarga va a resolución completa
 # Niveles de confianza que se muestran en cada resultado (no cambian qué se reporta)
-CONF_LEVELS = [(90, "Alta", "pt-lvl-high"), (70, "Media", "pt-lvl-mid"), (0, "Baja", "pt-lvl-low")]
+CONF_LEVELS = [(80, "Alta", "pt-lvl-high"), (60, "Media", "pt-lvl-mid"), (0, "Baja", "pt-lvl-low")]
 MATCH_IOU = 0.6              # un recuadro "es" la detección si se superpone al menos así
 
 SPECIES = {
